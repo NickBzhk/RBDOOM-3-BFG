@@ -1,4 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import sys
 import unittest
 from unittest.mock import patch
@@ -18,14 +21,31 @@ class SetupTests(unittest.TestCase):
         self.dialog = Setup(None, "engine", "Install engine")
 
     def test_guide(self):
-        guide = SteamGuide(None)
-        self.assertIsNone(guide.base)
-        with patch("setup_ui.QProcess.startDetached", return_value=(True, 1)) as start:
-            guide.open_console()
-            self.assertEqual(start.call_args.args[0], "/bin/bash")
-        QTimer.singleShot(10, guide.close_button.click)
-        QTimer.singleShot(500, guide.reject)
-        self.assertEqual(guide.exec(), 1)
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            status = root / "download.status"
+            with patch("setup_ui.DOWNLOAD", root), patch("setup_ui.STATUS", status):
+                guide = SteamGuide(None)
+                self.assertIsNone(guide.base)
+                with patch("setup_ui.QProcess.execute", return_value=0) as start:
+                    guide.start()
+                    self.assertEqual(start.call_args.args[1][:2], ["-a", "Terminal"])
+                (root / "SteamCMD").mkdir()
+                (root / "SteamCMD/running").write_text(str(os.getpid()))
+                status.write_text("signin")
+                guide.check()
+                self.assertFalse(guide.action.isEnabled())
+                status.write_text("incomplete")
+                guide.check()
+                self.assertIn("sign in to Steam", guide.note.text())
+                self.assertEqual(guide.action.text(), "Try again")
+                self.assertTrue(guide.action.isEnabled())
+                status.write_text("ready")
+                with patch("setup_ui.retail_base", return_value=root):
+                    guide.check()
+                self.assertEqual(guide.base, root)
+                QTimer.singleShot(10, guide.action.click)
+                self.assertEqual(guide.exec(), 1)
 
     def test_run(self):
         with patch("setup_ui.command", return_value=["-c", "exit 0"]):

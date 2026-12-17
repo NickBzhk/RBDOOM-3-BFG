@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Keep Steam login and game downloads inside the Steam desktop client."""
+"""Keep Steam login and game downloads inside the official Valve client."""
 import os
 from pathlib import Path
 import signal
 import sys
 
 from PySide6.QtCore import QProcess, QTimer
-from game_data import depot_roots, depot_state, steam_roots
-from PySide6.QtWidgets import QApplication, QDialog, QLabel, QProgressBar, QPushButton, QVBoxLayout
+from game_data import retail_base
+from PySide6.QtWidgets import QDialog, QLabel, QProgressBar, QPushButton, QVBoxLayout
 
 ROOT = Path(__file__).resolve().parent
 FROZEN = getattr(sys, "frozen", False)
@@ -81,66 +81,83 @@ class Setup(QDialog):
             self.adjustSize()
 
 
+DOWNLOAD = Path.home() / "Library/Application Support/RBDOOM Launcher"
+GAME = DOWNLOAD / "Steam/DOOM 3 BFG Edition"
+STATUS = DOWNLOAD / "download.status"
+
+
 class SteamGuide(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
-        self.setWindowTitle("Get game files from Steam")
+        self.setWindowTitle("Get files from Steam")
         self.setFixedWidth(430)
+        self.base = None
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
-        self.base = None
-
-        def note(text):
-            label = QLabel(text)
-            label.setWordWrap(True)
-            layout.addWidget(label)
-            return label
-
-        note("Use your licensed copy of DOOM 3 BFG Edition. Allow 8 GiB for the English version. Sign in only in Steam.")
-        launch = QPushButton("Open Steam Console")
-        launch.clicked.connect(self.open_console)
-        layout.addWidget(launch)
-        note("Copy each command, paste it into the Console tab in Steam and press Return. Steam downloads the files.")
-        for title, depot in (("Game files", 208202), ("English audio and text", 208203)):
-            note(title)
-            button = QPushButton(f"Copy   download_depot 208200 {depot}")
-            button.clicked.connect(lambda checked=False, n=depot: self.copy(n))
-            layout.addWidget(button)
-        self.feedback = note("Closing this window leaves Steam downloads running.")
-        self.bar = QProgressBar()
-        self.count = note("Waiting for both packages…")
-        self.bar.setRange(0, 2)
-        self.bar.setFormat("%v of 2 packages found")
-        layout.addWidget(self.bar)
-        self.close_button = QPushButton("Close")
-        self.close_button.clicked.connect(self.accept)
-        layout.addWidget(self.close_button)
+        self.note = QLabel("Use the Steam account that owns DOOM 3 BFG Edition. Allow at least 8 GiB. Valve’s download tool opens in Terminal and may ask you to sign in separately, even if Steam is open.")
+        self.note.setWordWrap(True)
+        layout.addWidget(self.note)
+        self.action = QPushButton("Open Steam download in Terminal")
+        self.action.clicked.connect(self.start)
+        layout.addWidget(self.action)
+        self.dismiss = QPushButton("Close")
+        self.dismiss.clicked.connect(self.reject)
+        layout.addWidget(self.dismiss)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.check)
-        self.timer.start(2500)
-        self.check()
+        self.previous = None
+        if (DOWNLOAD / "SteamCMD/running").exists():
+            self.check()
 
-    def copy(self, depot):
-        QApplication.clipboard().setText(f"download_depot 208200 {depot}")
-        self.feedback.setText("Copied. Paste in Steam Console and press Return.")
+    def start(self):
+        if self.base:
+            self.accept()
+            return
+        self.previous = STATUS.stat().st_mtime_ns if STATUS.exists() else None
+        if QProcess.execute("/usr/bin/open", ["-a", "Terminal", command("download")[0]]) != 0:
+            self.retry("Could not open Terminal. Check that Terminal is available and try again.")
+            return
+        self.note.setText("Follow the sign-in prompts in Terminal. If the window does not open, try again.")
+        self.action.setText("Try again")
+        self.timer.start(1000)
 
-    def open_console(self):
-        script = command("download")[0]
-        if not QProcess.startDetached("/bin/bash", [script])[0]:
-            self.feedback.setText("Could not open Steam. Check that the Steam client is installed.")
+    def retry(self, message):
+        self.timer.stop()
+        self.note.setText(message)
+        self.action.setText("Try again")
+        self.action.setEnabled(True)
 
     def check(self):
-        count = 0
-        for steam in steam_roots():
-            for root in depot_roots(steam):
-                state = depot_state(root)
-                count = max(count, sum(state))
-                if all(state):
-                    self.base = root / "depot_208202/base"
-                    self.close_button.setText("Use Steam files")
-                    self.timer.stop()
-                    self.count.setText("Both packages found. Confirm completion in Steam.")
-                    self.bar.setValue(2)
-                    return
-        self.count.setText(f"{count} of 2 packages found")
-        self.bar.setValue(count)
+        try:
+            if STATUS.stat().st_mtime_ns == self.previous:
+                return
+            state = STATUS.read_text().strip()
+        except OSError:
+            return
+        try:
+            pid = int((DOWNLOAD / "SteamCMD/running").read_text())
+            if pid <= 0:
+                raise ValueError
+            os.kill(pid, 0)
+            active = True
+        except (ValueError, OSError, OverflowError):
+            active = False
+        if state in ("preparing", "signin") and active:
+            self.note.setText("Follow the prompts in Terminal to sign in to Steam. If asked, confirm with Steam Guard. Download and verification start automatically. Press Control-C in Terminal to stop. Closing this window does not stop the download.")
+            self.action.setText("Waiting for Steam…")
+            self.action.setEnabled(False)
+            self.timer.start(1000)
+        elif state == "ready" and retail_base(GAME):
+            self.timer.stop()
+            self.base = retail_base(GAME)
+            self.note.setText("Steam finished verifying your game files.")
+            self.action.setEnabled(True)
+            self.action.setText("Use Steam files")
+        elif state == "space":
+            self.retry("Allow at least 8 GiB of free space for the game, then try again.")
+        elif state == "cancelled":
+            self.retry("Download cancelled. You can resume by signing in again.")
+        elif state in ("signin_failed", "incomplete"):
+            self.retry("Steam did not finish. Check the message in Terminal. If you are signed out, choose Try again and sign in to Steam in the new Terminal window. Check your connection and game license if you are already signed in.")
+        else:
+            self.retry("Could not prepare the Steam download. Check Terminal for details and try again.")
