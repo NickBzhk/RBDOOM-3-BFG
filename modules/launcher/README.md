@@ -17,7 +17,7 @@ Open **DOOM 3 BFG** in Applications to play directly. Run **RBDOOM Setup.app** a
 
 In **Options**, enable **Use HD textures**. H3llBaron's [D3HDP for DOOM 3 (2004)](https://www.nexusmods.com/doom3/mods/1672) targets a different game.
 
-- Select **Use existing D3HDP BFG Lite** if Setup finds a local pack. Alternatively, choose **Choose folder…** and select `mod_D3HDP_Lite` or its parent. Keep this folder in place.
+- Setup selects a detected local pack when you enable HD. Select **Change…** to switch packs. Use **Choose folder…** and select `mod_D3HDP_Lite` or its parent. Keep this folder in place.
 - For a fresh install, download the full BFG Lite ZIP from [Nexus Mods](https://www.nexusmods.com/doom3/mods/1679?tab=files) or [ModDB](https://www.moddb.com/mods/d3hdp-bfg-lite/downloads/d3hdp-bfg-lite). Select **Import ZIP…**. Setup checks space and extracts visual assets under `HDPacks` in the launcher's application data. You can remove the ZIP after import.
 - Finish setup as usual. The first launch generates a local image cache. HD profiles are separate per pack path, engine, game installation and language. Disable HD in Setup to return to your previous vanilla saves. Disabling HD keeps the imported files and saves. Remove unused imports manually only after switching away from them.
 

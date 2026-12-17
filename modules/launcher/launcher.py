@@ -151,13 +151,14 @@ class Launcher(QWidget):
 
         options = page("3  Options", "Launch options")
         self.steam = QCheckBox("Use Steam features")
+        self.steam.setAttribute(Qt.WidgetAttribute.WA_LayoutUsesWidgetRect)
         self.steam_choices = {}
         if self.saved and self.settings.value("steamExplicit", False, bool):
             self.steam_choices[self.saved] = self.settings.value("steam", False, bool)
         self.steam.clicked.connect(self.remember_steam_choice)
         options.addWidget(self.steam)
-        note(options, "Track playtime and show your in-game status. Leave unchecked to play locally.")
         self.steam_status = note(options)
+        self.steam_status.setContentsMargins(29, 0, 0, 6)
         self.hd = HDOptions(self.settings)
         options.addWidget(self.hd)
         self.hd.changed.connect(self.update_steps)
@@ -307,7 +308,7 @@ class Launcher(QWidget):
         elif index in (2, 3):
             try:
                 client_files()
-                self.steam_status.setText("Steam detected.")
+                self.steam_status.setText("Track playtime and show your in-game status.")
                 self.steam.setEnabled(True)
                 self.apply_steam_choice()
             except (RuntimeError, OSError):

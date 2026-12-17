@@ -44,51 +44,79 @@ class HDOptions(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self.check = QCheckBox("Use HD textures")
+        # Cocoa normally lets the indicator extend beyond the layout rectangle.
+        # This nested panel clips anything outside its own bounds.
+        self.check.setAttribute(Qt.WidgetAttribute.WA_LayoutUsesWidgetRect)
         layout.addWidget(self.check)
         self.details = QWidget()
         body = QVBoxLayout(self.details)
-        body.setContentsMargins(0, 0, 0, 0)
+        body.setContentsMargins(29, 0, 0, 0)
+        line = QHBoxLayout()
         self.status = QLabel()
         self.status.setWordWrap(True)
         self.status.setTextFormat(Qt.TextFormat.PlainText)
-        body.addWidget(self.status)
-        self.local = QPushButton("Use existing D3HDP BFG Lite")
-        self.local.clicked.connect(self.use_local)
-        body.addWidget(self.local)
+        line.addWidget(self.status, 1)
+        self.change = QPushButton("Change…")
+        self.change.setCheckable(True)
+        self.change.toggled.connect(self.show_sources)
+        line.addWidget(self.change)
+        body.addLayout(line)
+        self.sources = QWidget()
+        choices = QVBoxLayout(self.sources)
+        choices.setContentsMargins(0, 0, 0, 0)
+        links = QHBoxLayout()
+        links.addWidget(QLabel("Download from"))
+        for title, url in (("Nexus Mods ↗", hd_pack.NEXUS), ("ModDB ↗", hd_pack.MODDB)):
+            link = QPushButton(title)
+            link.setStyleSheet("""
+                QPushButton {background: transparent; padding: 5px; color: #ffab80; font-size: 14px}
+                QPushButton:hover {text-decoration: underline}
+            """)
+            link.clicked.connect(lambda checked=False, target=url: self.download(target))
+            links.addWidget(link)
+        links.addStretch()
+        choices.addLayout(links)
         row = QHBoxLayout()
-        for title, action in (("Nexus Mods ↗", lambda: self.download(hd_pack.NEXUS)),
-                              ("ModDB ↗", lambda: self.download(hd_pack.MODDB)),
-                              ("Import ZIP…", self.unpack),
-                              ("Choose folder…", self.browse)):
+        for title, action in (("Import ZIP…", self.unpack), ("Choose folder…", self.browse)):
             button = QPushButton(title)
-            button.setStyleSheet("padding: 9px 7px; font-size: 14px; text-align: center")
             button.clicked.connect(action)
             row.addWidget(button)
-        body.addLayout(row)
+        row.addStretch()
+        choices.addLayout(row)
+        body.addWidget(self.sources)
         layout.addWidget(self.details)
         self.check.setChecked(settings.value("hdEnabled", False, bool))
-        self.check.toggled.connect(self.refresh)
+        self.check.toggled.connect(self.toggle)
         self.refresh()
+
+    def toggle(self, enabled):
+        if enabled and not self.path:
+            local = hd_pack.locate(SUPPORT)
+            if local:
+                self.path = str(local)
+        self.refresh()
+
+    def show_sources(self, expanded):
+        self.sources.setVisible(expanded or not self.folder)
+        self.change.setText("Done" if expanded else "Change…")
+        self.changed.emit()
 
     def refresh(self):
         self.details.setVisible(self.check.isChecked())
         self.folder = hd_pack.locate(self.path) if self.check.isChecked() else None
-        local = hd_pack.locate(SUPPORT) if self.check.isChecked() else None
-        self.local.setVisible(bool(local and local != self.folder))
-        self.local.setToolTip(str(local or ""))
+        self.change.setVisible(bool(self.folder))
         if self.folder:
-            text = "D3HDP BFG Lite ready. HD uses separate saves."
+            text = "D3HDP BFG Lite · Separate saves"
         elif self.path:
-            text = "HD files missing. Choose mod_D3HDP_Lite again or turn off HD textures."
+            text = "HD files missing. Choose the folder again or turn off HD textures."
         else:
-            text = "Download D3HDP BFG Lite, then import the ZIP or choose the extracted mod_D3HDP_Lite folder."
+            text = "Select D3HDP BFG Lite to continue."
         self.status.setText(text)
         self.status.setToolTip(self.path)
-        self.changed.emit()
-
-    def use_local(self):
-        self.path = str(SUPPORT / hd_pack.MOD)
-        self.refresh()
+        if self.change.isChecked():
+            self.change.setChecked(False)
+        else:
+            self.show_sources(False)
 
     def download(self, url):
         if not QDesktopServices.openUrl(QUrl(url)):

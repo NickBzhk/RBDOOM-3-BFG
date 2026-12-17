@@ -29,6 +29,7 @@ class WizardTests(unittest.TestCase):
         self.engine = Path(sys.executable)
         self.scan = self.enterContext(patch("launcher.installed", return_value=[self.engine]))
         self.files = self.enterContext(patch("launcher.candidates", return_value={self.base: "Local"}))
+        self.enterContext(patch("hd_ui.SUPPORT", root / "support"))
         self.client = self.enterContext(patch("launcher.client_files"))
         self.enterContext(patch("launcher.QSettings", return_value=self.settings))
         self.enterContext(patch("launcher.BUNDLE", None))
@@ -290,7 +291,9 @@ class WizardTests(unittest.TestCase):
                         button.click()
                 self.assertEqual([call.args[0].toString() for call in browser.call_args_list],
                                  [hd_pack.NEXUS, hd_pack.MODDB])
-            w.hd.local.click()
+            self.assertTrue(w.hd.sources.isHidden())
+            w.hd.change.click()
+            self.assertFalse(w.hd.sources.isHidden())
             self.assertEqual(w.hd.folder, mod)
             w.save_settings()
         with patch("launcher.QStandardPaths.writableLocation", return_value=str(self.base.parent)):
@@ -303,3 +306,21 @@ class WizardTests(unittest.TestCase):
                 direct.hd.check.click()
                 direct.launch()
                 self.assertNotIn("fs_game", start.call_args.args[1])
+
+    def test_hd_checkbox_fits_after_keyboard_toggle(self):
+        from PySide6.QtTest import QTest
+        w = Launcher()
+        w.show()
+        w.go(1)
+        w.go(2)
+        self.addCleanup(w.hide)
+        box = w.hd.check
+        box.setFocus()
+        for enabled in (False, True, False):
+            if box.isChecked() != enabled:
+                QTest.keyClick(box, Qt.Key.Key_Space)
+            QTest.qWait(30)
+            self.assertEqual(box.isChecked(), enabled)
+            self.assertTrue(w.hd.rect().contains(box.geometry()))
+            self.assertEqual(w.hd.details.isVisible(), enabled)
+            self.assertEqual(w.next.isEnabled(), not enabled)
