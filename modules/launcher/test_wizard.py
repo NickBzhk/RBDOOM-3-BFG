@@ -352,3 +352,29 @@ class WizardTests(unittest.TestCase):
             direct = Launcher()
             direct.begin()
             start.assert_called_once()
+
+    def test_achievement_channel_requires_opted_in_fork(self):
+        from steam_events import ENV_KEY
+        self.provider()
+        w = Launcher()
+        w.go(1)
+        w.go(2)
+        with patch("launcher.QStandardPaths.writableLocation", return_value=str(self.base.parent)), \
+                patch("launcher.Session") as session, patch.object(w.process, "start"), \
+                patch.dict("os.environ", {ENV_KEY: "stale"}):
+            w.steam.setChecked(False)
+            w.launch()
+            session.assert_not_called()
+            self.assertFalse(w.process.processEnvironment().contains(ENV_KEY))
+            w.steam.setChecked(True)
+            session.return_value.environment = {ENV_KEY: "current"}
+            w.launch()
+            session.assert_called_once_with(gameplay=True)
+            self.assertEqual(w.process.processEnvironment().value(ENV_KEY), "current")
+            w.disconnect_steam()
+            w.engines.setCurrentIndex(1)
+            session.return_value.environment = {}
+            w.launch()
+            session.assert_called_with(gameplay=False)
+            self.assertFalse(w.process.processEnvironment().contains(ENV_KEY))
+            w.disconnect_steam()

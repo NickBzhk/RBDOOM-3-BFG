@@ -12,6 +12,7 @@ import fork_engine
 import hd_pack
 from hd_ui import HDOptions
 from steam import Session, client_files
+from steam_events import ENV_KEY
 from setup_ui import Setup, BUNDLE, ConsoleGuide, DEFAULT_NAME, installed_game, valid_name
 from game_data import available_languages, candidates, prepare_profile, retail_base
 
@@ -530,6 +531,7 @@ class Launcher(QWidget):
             return
         binary = executable(self.engine)
         env = QProcessEnvironment.systemEnvironment()
+        env.remove(ENV_KEY)
         # Do not pass PyInstaller's private library search path to the engine.
         if sys.platform.startswith("linux") and getattr(sys, "frozen", False):
             env.remove("LD_LIBRARY_PATH")
@@ -562,7 +564,7 @@ class Launcher(QWidget):
             args += ["+set", "sys_lang", language.lower()]
         if self.steam.isChecked():
             try:
-                self.session = Session()
+                self.session = Session(gameplay=self.is_fork)
             except (RuntimeError, OSError) as exc:
                 self.go(2)
                 self.problem(str(exc))

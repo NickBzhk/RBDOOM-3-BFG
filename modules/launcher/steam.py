@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Optional client session. No Steam binaries are bundled."""
 import ctypes as c
+import logging
 import os
 import platform
 from pathlib import Path
 import subprocess
 import sys
+
+from steam_events import ENV_KEY, GameplayEvents, SteamStats
 
 APP_ID = 208200
 
@@ -37,7 +40,8 @@ def client_files():
 
 
 class Session:
-    def __init__(self):
+    def __init__(self, *, gameplay=False):
+        self.events = None
         path, self.environment = client_files()
         self.environment["SteamAppId"] = str(APP_ID)
         self.active = False
@@ -72,6 +76,20 @@ class Session:
                 raise RuntimeError("Check that Steam is online and you are signed in.")
             if not owns(a, APP_ID):
                 raise RuntimeError("Your Steam account does not have a DOOM 3 license. Turn off Steam features to play locally.")
+            if gameplay:
+                try:
+                    get_id = api("ISteamUser_GetSteamID", c.c_uint64, ptr)
+                    account = get_id(u)
+
+                    def authorized():
+                        return (account != 0 and online(u) and get_id(u) == account
+                                and current(context) == APP_ID and owns(a, APP_ID))
+
+                    self.events = GameplayEvents(SteamStats(api, APP_ID), authorized)
+                    self.environment[ENV_KEY] = str(self.events.path)
+                    self.pump = self.events.pump
+                except (AttributeError, OSError, RuntimeError) as exc:
+                    logging.warning("Steam achievements unavailable: %s", exc)
         except Exception:
             self.close()
             raise
@@ -84,4 +102,8 @@ class Session:
     def close(self):
         if self.active:
             self.active = False
-            self.shutdown()
+            try:
+                if self.events:
+                    self.events.close()
+            finally:
+                self.shutdown()
