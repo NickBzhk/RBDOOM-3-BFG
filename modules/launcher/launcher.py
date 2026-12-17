@@ -5,33 +5,34 @@ import shutil
 import sys
 
 from PySide6.QtCore import QLockFile, QProcess, QProcessEnvironment, QSettings, QStandardPaths, Qt, QTimer
-from PySide6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QLabel, QMessageBox,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QHBoxLayout, QFileDialog, QLabel, QMessageBox,
                                QPushButton, QVBoxLayout, QWidget)
 
 from steam import Session
+from game_data import candidates, prepare_profile, retail_base
 
 
 def executable(path):
     return path / "Contents/MacOS/RBDoom3BFG" if path.suffix == ".app" else path
 
 
-def discover():
+def installed():
     if sys.platform == "darwin":
         support = Path.home() / "Library/Application Support/RBDOOM-3-BFG"
         hd = support / "HD Runtime/RBDoom3BFG HD Engine.app"
         if executable(hd).is_file() and (support / "mod_D3HDP_Lite").is_dir():
-            return hd
-        standard = Path("/Applications/RBDoom3BFG.app")
-        if standard.is_dir():
-            return standard
+            yield hd
+        for folder in (Path("/Applications"), Path.home() / "Applications"):
+            standard = folder / "RBDoom3BFG.app"
+            if executable(standard).is_file():
+                yield standard
     folder = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
     for name in ("RBDoom3BFG.exe", "RBDoom3BFG", "rbdoom3bfg"):
         if (folder / name).is_file():
-            return folder / name
+            yield folder / name
         found = shutil.which(name)
         if found:
-            return Path(found)
-    return None
+            yield Path(found)
 
 
 class Launcher(QWidget):
@@ -39,7 +40,7 @@ class Launcher(QWidget):
         super().__init__()
         self.settings = QSettings()
         custom = self.settings.value("engine", "")
-        self.engine = Path(custom) if custom else discover()
+        self.saved = self.settings.value("base", "")
         self.session = None
         self.process = QProcess(self)
         self.process.setProcessChannelMode(QProcess.ProcessChannelMode.ForwardedChannels)
@@ -56,10 +57,36 @@ class Launcher(QWidget):
         layout.setContentsMargins(30, 26, 30, 26)
         layout.setSpacing(9)
         layout.addWidget(QLabel("DOOM 3", objectName="title"))
-        self.location = QPushButton()
-        self.location.clicked.connect(self.choose)
-        self.update_location()
-        layout.addWidget(self.location)
+        def picker(title, callback):
+            layout.addWidget(QLabel(title))
+            row = QHBoxLayout()
+            box = QComboBox()
+            box.setMinimumWidth(100)
+            row.addWidget(box, 1)
+            button = QPushButton("Browse…")
+            button.clicked.connect(callback)
+            row.addWidget(button)
+            layout.addLayout(row)
+            return box
+
+        self.engines = picker("Engine", self.choose)
+        for path in dict.fromkeys(([Path(custom)] if custom else []) + list(installed())):
+            self.engines.addItem(path.name, str(path))
+            self.engines.setItemData(self.engines.count()-1, str(path), Qt.ItemDataRole.ToolTipRole)
+        self.files = picker("Game files", self.browse)
+        self.path = QLabel()
+        self.path.setTextFormat(Qt.TextFormat.PlainText)
+        self.path.setWordWrap(True)
+        layout.addWidget(self.path)
+        hint = QLabel("Choose the DOOM 3 BFG Edition folder or its base folder. Look for _common.resources and maps/mars_city1.resources inside base.")
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+        scan = QPushButton("Search again")
+        scan.clicked.connect(lambda: self.refresh(self.files.currentData()))
+        layout.addWidget(scan)
+        self.files.currentIndexChanged.connect(self.show_path)
+        self.engines.currentIndexChanged.connect(lambda: self.refresh(self.files.currentData()))
+        self.refresh(self.saved)
         layout.addSpacing(14)
         self.steam = QCheckBox("Use Steam features")
         self.steam.setChecked(self.settings.value("steam", False, bool))
@@ -89,20 +116,42 @@ class Launcher(QWidget):
             QPushButton:focus {border:1px solid white}
         """)
 
-    def update_location(self):
-        label = self.engine.name if self.engine else "Choose game executable"
-        self.location.setText(label + "    …")
-        self.location.setToolTip(str(self.engine or "Select RBDoom3BFG"))
+    @property
+    def engine(self):
+        value = self.engines.currentData()
+        return Path(value) if value else None
+
+    def show_path(self):
+        self.path.setText(self.files.currentData() or "No game files selected. Browse to your copy or search again.")
+
+    def refresh(self, selected):
+        self.files.clear()
+        for base, source in candidates(self.engine, selected).items():
+            self.files.addItem(f"{source} — {base.parent.name}", str(base))
+            self.files.setItemData(self.files.count()-1, str(base), Qt.ItemDataRole.ToolTipRole)
+        if selected and self.files.findData(selected) < 0:
+            self.files.setCurrentIndex(-1)
+        self.show_path()
+
+    def browse(self):
+        name = QFileDialog.getExistingDirectory(self, "Choose DOOM 3 BFG Edition or base", str(Path.home()))
+        if name:
+            base = retail_base(Path(name))
+            if base:
+                self.refresh(str(base))
+            else:
+                QMessageBox.warning(self, "Missing game files", "Choose the installed DOOM 3 BFG Edition folder or its base folder after the download finishes. Check for _common.resources, _ordered.resources, _sound_pc.resources and maps/mars_city1.resources.")
 
     def choose(self):
         name, _ = QFileDialog.getOpenFileName(self, "Choose RBDoom3BFG", str(self.engine.parent if self.engine else Path.home()))
         if name:
-            self.engine = Path(name)
-            self.update_location()
+            if self.engines.findData(name) < 0:
+                self.engines.addItem(Path(name).name, name)
+            self.engines.setCurrentIndex(self.engines.findData(name))
 
     def begin(self):
         override = QApplication.queryKeyboardModifiers() & Qt.KeyboardModifier.AltModifier
-        if self.skip.isChecked() and not override and "--settings" not in sys.argv:
+        if self.saved and self.files.currentData() and self.skip.isChecked() and not override and "--settings" not in sys.argv:
             self.launch()
         else:
             self.show()
@@ -112,6 +161,16 @@ class Launcher(QWidget):
             return
         if not self.engine or not executable(self.engine).is_file():
             self.problem("Choose an installed RBDoom3BFG executable first.")
+            return
+        data = self.files.currentData()
+        if not data or not retail_base(Path(data)):
+            self.problem("Select a complete DOOM 3 BFG Edition installation under Game files.")
+            return
+        root = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))
+        try:
+            profile = prepare_profile(Path(data), root / "Profiles", self.engine.name == "RBDoom3BFG HD Engine.app")
+        except OSError as exc:
+            self.problem(f"Could not prepare the game folder. {exc}")
             return
         binary = executable(self.engine)
         env = QProcessEnvironment.systemEnvironment()
@@ -126,6 +185,7 @@ class Launcher(QWidget):
             env.insert("ALSOFT_CONF", str(runtime / "alsoft.conf"))
             args = ["+set", "fs_basepath", str(runtime), "+set", "fs_game", "mod_D3HDP_Lite",
                     "+set", "g_aimReticleOnZoom", "1"]
+        args += ["+set", "fs_savepath", str(profile)]
         if self.steam.isChecked():
             try:
                 self.session = Session()
@@ -140,6 +200,7 @@ class Launcher(QWidget):
         self.process.start(str(binary), args)
 
     def started(self):
+        self.settings.setValue("base", self.files.currentData())
         self.settings.setValue("engine", str(self.engine))
         self.settings.setValue("steam", self.steam.isChecked())
         self.settings.setValue("skip", self.skip.isChecked())

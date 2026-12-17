@@ -1,0 +1,147 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Find retail BFG resources independently of the source port executable."""
+import hashlib
+import os
+from pathlib import Path
+import re
+import shutil
+import sys
+
+SUPPORT = Path.home() / "Library/Application Support/RBDOOM-3-BFG"
+REQUIRED = ("_common.resources", "_ordered.resources", "_sound_pc.resources",
+            "maps/mars_city1.resources")
+FOLDERS = ("DOOM 3 BFG Edition", "DOOM 3 BFG", "DOOM 3")
+
+
+def retail_base(folder):
+    for base in (folder / "base", folder):
+        try:
+            if (base.parent / ".downloading").exists():
+                continue
+            if all((base / name).is_file() and (base / name).stat().st_size
+                   for name in REQUIRED):
+                return base.resolve()
+        except OSError:
+            continue
+    return None
+
+
+def steam_roots():
+    home = Path.home()
+    if sys.platform == "darwin":
+        yield home / "Library/Application Support/Steam"
+    elif os.name == "nt":
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as key:
+                yield Path(winreg.QueryValueEx(key, "SteamPath")[0])
+        except OSError:
+            pass
+        yield Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Steam"
+    else:
+        yield home / ".steam/steam"
+        yield home / ".local/share/Steam"
+        yield home / ".var/app/com.valvesoftware.Steam/.local/share/Steam"
+
+
+def values(file, key):
+    try:
+        text = file.read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return
+    for value in re.findall(r'"' + key + r'"\s*"([^"]+)"', text, flags=re.I):
+        yield value.replace("\\\\", "\\")
+
+
+def steam_folders(roots):
+    seen = set()
+    for root in roots:
+        libraries = [root]
+        for path in values(root / "steamapps/libraryfolders.vdf", r"(?:path|\d+)"):
+            if Path(path).is_absolute():
+                libraries.append(Path(path))
+        for library in libraries:
+            if library in seen:
+                continue
+            seen.add(library)
+            apps = library / "steamapps"
+            for name in values(apps / "appmanifest_208200.acf", "installdir"):
+                if Path(name).name == name and name not in (".", ".."):
+                    yield apps / "common" / name
+            for name in FOLDERS:
+                yield apps / "common" / name
+
+
+def candidates(engine, saved="", roots=None):
+    result = {}
+    def add(path, source):
+        base = retail_base(path)
+        if base:
+            result.setdefault(base, source)
+
+    if saved:
+        add(Path(saved), "Selected")
+    if sys.platform == "darwin" and roots is None:
+        add(SUPPORT.parent / "RBDOOM Launcher/Steam/DOOM 3 BFG Edition", "Steam download")
+    for folder in steam_folders(steam_roots() if roots is None else roots):
+        add(folder, "Steam")
+    if sys.platform == "darwin" and roots is None:
+        add(SUPPORT, "Local")
+    if engine:
+        add(engine / "Contents/Resources" if engine.suffix == ".app" else engine.parent, "Game")
+    return result
+
+
+def prepare_profile(base, profiles, hd=False):
+    """Keep saves outside store directories. Never copy or link a retail savegame."""
+    if sys.platform == "darwin" and base == (SUPPORT / "base").resolve():
+        return SUPPORT
+    key = hashlib.sha256(os.fsencode(base)).hexdigest()[:16]
+    profile = profiles / key
+    target = profile / "base"
+    target.mkdir(parents=True, exist_ok=True)
+
+    def mount(src, dest):
+        if dest.is_symlink() or dest.is_file():
+            return
+        try:
+            if dest.is_dir():
+                raise FileExistsError(dest)
+            dest.symlink_to(src, target_is_directory=src.is_dir())
+        except OSError:
+            if os.name != "nt":
+                raise
+            # Windows without symlink privileges: hard-link files on the same
+            # volume, otherwise copy once via a staging name.
+            if src.is_dir():
+                dest.mkdir(exist_ok=True)
+                for item in src.rglob("*"):
+                    relative = item.relative_to(src)
+                    if item.is_file():
+                        (dest / relative).parent.mkdir(parents=True, exist_ok=True)
+                        mount(item, dest / relative)
+            else:
+                try:
+                    dest.hardlink_to(src)
+                except OSError:
+                    temp = dest.with_suffix(dest.suffix + ".partial")
+                    try:
+                        shutil.copyfile(src, temp)
+                        temp.replace(dest)
+                    finally:
+                        temp.unlink(missing_ok=True)
+
+    for item in base.iterdir():
+        if item.suffix.lower() in (".resources", ".crc") or item.name in (
+                "maps", "sound", "strings", "video", "wads", "classicmusic", "default.cfg"):
+            mount(item, target / item.name)
+    if hd:
+        mod = SUPPORT / "mod_D3HDP_Lite"
+        local = profile / mod.name
+        local.mkdir(exist_ok=True)
+        for item in mod.iterdir():
+            if item.is_dir() and item.name != "savegame":
+                mount(item, local / item.name)
+            elif item.name in ("autoexec.cfg", "D3BFGConfig.cfg") and not (local / item.name).exists():
+                shutil.copyfile(item, local / item.name)
+    return profile
