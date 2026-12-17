@@ -1,0 +1,197 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+import os
+from pathlib import Path
+import shutil
+import sys
+
+from PySide6.QtCore import QLockFile, QProcess, QProcessEnvironment, QSettings, QStandardPaths, Qt, QTimer
+from PySide6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QLabel, QMessageBox,
+                               QPushButton, QVBoxLayout, QWidget)
+
+from steam import Session
+
+
+def executable(path):
+    return path / "Contents/MacOS/RBDoom3BFG" if path.suffix == ".app" else path
+
+
+def discover():
+    if sys.platform == "darwin":
+        support = Path.home() / "Library/Application Support/RBDOOM-3-BFG"
+        hd = support / "HD Runtime/RBDoom3BFG HD Engine.app"
+        if executable(hd).is_file() and (support / "mod_D3HDP_Lite").is_dir():
+            return hd
+        standard = Path("/Applications/RBDoom3BFG.app")
+        if standard.is_dir():
+            return standard
+    folder = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
+    for name in ("RBDoom3BFG.exe", "RBDoom3BFG", "rbdoom3bfg"):
+        if (folder / name).is_file():
+            return folder / name
+        found = shutil.which(name)
+        if found:
+            return Path(found)
+    return None
+
+
+class Launcher(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.settings = QSettings()
+        custom = self.settings.value("engine", "")
+        self.engine = Path(custom) if custom else discover()
+        self.session = None
+        self.process = QProcess(self)
+        self.process.setProcessChannelMode(QProcess.ProcessChannelMode.ForwardedChannels)
+        self.process.finished.connect(self.finished)
+        self.process.errorOccurred.connect(self.failed)
+        self.process.started.connect(self.started)
+        self.timer = QTimer(self)
+        self.timer.setInterval(100)
+        self.timer.timeout.connect(self.callbacks)
+
+        self.setWindowTitle("RBDOOM Launcher")
+        self.setFixedWidth(460)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(30, 26, 30, 26)
+        layout.setSpacing(9)
+        layout.addWidget(QLabel("DOOM 3", objectName="title"))
+        self.location = QPushButton()
+        self.location.clicked.connect(self.choose)
+        self.update_location()
+        layout.addWidget(self.location)
+        layout.addSpacing(14)
+        self.steam = QCheckBox("Use Steam features")
+        self.steam.setChecked(self.settings.value("steam", False, bool))
+        layout.addWidget(self.steam)
+        layout.addWidget(QLabel("In-game status, playtime and supported overlays"))
+        layout.addSpacing(10)
+        self.skip = QCheckBox("Don’t show this launcher again")
+        self.skip.setChecked(self.settings.value("skip", False, bool))
+        layout.addWidget(self.skip)
+        key = "Option" if sys.platform == "darwin" else "Alt"
+        layout.addWidget(QLabel(f"Hold {key} at launch to show this window again."))
+        layout.addSpacing(15)
+        play = QPushButton("Play", objectName="play")
+        play.setDefault(True)
+        play.clicked.connect(self.launch)
+        layout.addWidget(play)
+        self.setStyleSheet("""
+            QWidget {background:#191c21;color:#f2f4f7;font-size:15px}
+            QLabel {color:#abb5c1;font-size:13px}
+            QLabel#title {font-size:32px;font-weight:800;color:white}
+            QCheckBox {spacing:10px}
+            QPushButton {background:#2a3039;border-radius:6px;padding:10px;text-align:left}
+            QPushButton:hover {background:#39404c}
+            QPushButton#play {background:#eb652f;color:#140e0a;font-weight:bold;
+                              font-size:17px;text-align:center;padding:13px}
+            QPushButton#play:hover {background:#ff834e}
+            QPushButton:focus {border:1px solid white}
+        """)
+
+    def update_location(self):
+        label = self.engine.name if self.engine else "Choose game executable"
+        self.location.setText(label + "    …")
+        self.location.setToolTip(str(self.engine or "Select RBDoom3BFG"))
+
+    def choose(self):
+        name, _ = QFileDialog.getOpenFileName(self, "Choose RBDoom3BFG", str(self.engine.parent if self.engine else Path.home()))
+        if name:
+            self.engine = Path(name)
+            self.update_location()
+
+    def begin(self):
+        override = QApplication.queryKeyboardModifiers() & Qt.KeyboardModifier.AltModifier
+        if self.skip.isChecked() and not override and "--settings" not in sys.argv:
+            self.launch()
+        else:
+            self.show()
+
+    def launch(self):
+        if self.process.state() != QProcess.ProcessState.NotRunning:
+            return
+        if not self.engine or not executable(self.engine).is_file():
+            self.problem("Choose an installed RBDoom3BFG executable first.")
+            return
+        binary = executable(self.engine)
+        env = QProcessEnvironment.systemEnvironment()
+        # Do not pass PyInstaller's private library search path to the engine.
+        if sys.platform.startswith("linux") and getattr(sys, "frozen", False):
+            env.remove("LD_LIBRARY_PATH")
+            if "LD_LIBRARY_PATH_ORIG" in os.environ:
+                env.insert("LD_LIBRARY_PATH", os.environ["LD_LIBRARY_PATH_ORIG"])
+        args = []
+        if self.engine.name == "RBDoom3BFG HD Engine.app":
+            runtime = self.engine.parent
+            env.insert("ALSOFT_CONF", str(runtime / "alsoft.conf"))
+            args = ["+set", "fs_basepath", str(runtime), "+set", "fs_game", "mod_D3HDP_Lite",
+                    "+set", "g_aimReticleOnZoom", "1"]
+        if self.steam.isChecked():
+            try:
+                self.session = Session()
+            except (RuntimeError, OSError) as exc:
+                self.problem(str(exc))
+                return
+            for key, value in self.session.environment.items():
+                env.insert(key, value)
+            self.timer.start()
+        self.process.setProcessEnvironment(env)
+        self.process.setWorkingDirectory(str(binary.parent))
+        self.process.start(str(binary), args)
+
+    def started(self):
+        self.settings.setValue("engine", str(self.engine))
+        self.settings.setValue("steam", self.steam.isChecked())
+        self.settings.setValue("skip", self.skip.isChecked())
+        self.settings.sync()
+        self.hide()
+
+    def callbacks(self):
+        if self.session:
+            self.session.pump()
+
+    def disconnect_steam(self):
+        self.timer.stop()
+        if self.session:
+            self.session.close()
+            self.session = None
+
+    def failed(self, error):
+        if error == QProcess.ProcessError.FailedToStart:
+            self.problem("Could not start the game. Check the selected file and its permissions.")
+
+    def finished(self, code, status):
+        self.disconnect_steam()
+        if code or status == QProcess.ExitStatus.CrashExit:
+            self.problem("The game stopped unexpectedly. Check the game files or try without Steam.")
+        else:
+            QApplication.quit()
+
+    def problem(self, message):
+        self.disconnect_steam()
+        self.show()
+        QMessageBox.warning(self, "Could not launch DOOM 3", message)
+
+    def closeEvent(self, event):
+        if self.process.state() == QProcess.ProcessState.NotRunning:
+            QApplication.quit()
+        else:
+            event.ignore()
+
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    app.setOrganizationName("NickBzhk")
+    app.setApplicationName("RBDOOM Launcher")
+    app.setQuitOnLastWindowClosed(False)
+    root = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))
+    root.mkdir(parents=True, exist_ok=True)
+    lock = QLockFile(str(root / "launcher.lock"))
+    if not lock.tryLock(0):
+        QMessageBox.information(None, "RBDOOM Launcher", "The launcher or game is already running.")
+        sys.exit(1)
+    window = Launcher()
+    app.aboutToQuit.connect(window.disconnect_steam)
+    app.aboutToQuit.connect(lock.unlock)
+    QTimer.singleShot(0, window.begin)
+    sys.exit(app.exec())
