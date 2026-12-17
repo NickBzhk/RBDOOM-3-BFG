@@ -5,9 +5,9 @@ from pathlib import Path
 import signal
 import sys
 
-from PySide6.QtCore import QProcess, QTimer, QUrl
+from PySide6.QtCore import QProcess, QTimer, QUrl, Qt
 from PySide6.QtGui import QDesktopServices
-from game_data import LANGUAGES, depot_roots, depot_state, retail_base, steam_roots
+from game_data import LANGUAGES, depot_roots, depot_state, steam_roots
 from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLabel, QProgressBar, QPushButton, QVBoxLayout
 
 ROOT = Path(__file__).resolve().parent
@@ -16,9 +16,6 @@ BUNDLE = Path(sys.executable).parents[2] if FROZEN and sys.platform == "darwin" 
 
 
 def command(task):
-    if task == "download":
-        folder = ROOT if FROZEN else ROOT.parents[1]
-        return [str(folder / "Download DOOM 3.command")]
     return [str(ROOT / "install-mac.sh"), task, str(BUNDLE)]
 
 
@@ -82,111 +79,10 @@ class Setup(QDialog):
             self.adjustSize()
 
 
-DOWNLOAD = Path.home() / "Library/Application Support/RBDOOM Launcher"
-GAME = DOWNLOAD / "Steam/DOOM 3 BFG Edition"
-STATUS = DOWNLOAD / "download.status"
-
-
-class SteamGuide(QDialog):
-    def __init__(self, parent):
-        super().__init__(parent)
-        self.setWindowTitle("Get files from Steam")
-        self.setFixedWidth(430)
-        self.base = None
-        layout = QVBoxLayout(self)
-        layout.setSpacing(12)
-        intro = QLabel("Use the Steam account that owns DOOM 3 BFG Edition. Allow at least 8 GiB. Choose one download method.")
-        intro.setWordWrap(True)
-        layout.addWidget(intro)
-        manual = QPushButton("Do it yourself in Steam…")
-        manual.setDefault(True)
-        manual.clicked.connect(self.manual)
-        layout.addWidget(manual)
-        explanation = QLabel("Use your existing Steam session. Open the Console tab and paste two commands yourself.")
-        explanation.setWordWrap(True)
-        layout.addWidget(explanation)
-        layout.addSpacing(8)
-        self.note = QLabel("For automatic download and file verification, use Valve’s tool in Terminal. It may ask you to sign in separately.")
-        self.note.setWordWrap(True)
-        layout.addWidget(self.note)
-        self.action = QPushButton("Open Steam download in Terminal")
-        self.action.clicked.connect(self.start)
-        layout.addWidget(self.action)
-        self.dismiss = QPushButton("Close")
-        self.dismiss.clicked.connect(self.reject)
-        layout.addWidget(self.dismiss)
-        self.timer = QTimer(self)
-        self.timer.timeout.connect(self.check)
-        self.previous = None
-        if (DOWNLOAD / "SteamCMD/running").exists():
-            self.check()
-
-    def manual(self):
-        guide = ConsoleGuide(self, self.parent().language)
-        if guide.exec() and guide.base:
-            self.parent().language = guide.language.currentText()
-            self.base = guide.base
-            self.accept()
-        guide.deleteLater()
-
-    def start(self):
-        if self.base:
-            self.accept()
-            return
-        self.previous = STATUS.stat().st_mtime_ns if STATUS.exists() else None
-        if QProcess.execute("/usr/bin/open", ["-a", "Terminal", command("download")[0]]) != 0:
-            self.retry("Could not open Terminal. Check that Terminal is available and try again.")
-            return
-        self.note.setText("Follow the sign-in prompts in Terminal. If the window does not open, try again.")
-        self.action.setText("Try again")
-        self.timer.start(1000)
-
-    def retry(self, message):
-        self.timer.stop()
-        self.note.setText(message)
-        self.action.setText("Try again")
-        self.action.setEnabled(True)
-
-    def check(self):
-        try:
-            if STATUS.stat().st_mtime_ns == self.previous:
-                return
-            state = STATUS.read_text().strip()
-        except OSError:
-            return
-        try:
-            pid = int((DOWNLOAD / "SteamCMD/running").read_text())
-            if pid <= 0:
-                raise ValueError
-            os.kill(pid, 0)
-            active = True
-        except (ValueError, OSError, OverflowError):
-            active = False
-        if state in ("preparing", "signin") and active:
-            self.note.setText("Follow the prompts in Terminal to sign in to Steam. If asked, confirm with Steam Guard. Download and verification start automatically. Press Control-C in Terminal to stop. Closing this window does not stop the download.")
-            self.action.setText("Waiting for Steam…")
-            self.action.setEnabled(False)
-            self.timer.start(1000)
-        elif state == "ready" and retail_base(GAME):
-            self.timer.stop()
-            self.base = retail_base(GAME)
-            self.note.setText("Steam finished verifying your game files.")
-            self.action.setEnabled(True)
-            self.action.setText("Use Steam files")
-        elif state == "space":
-            self.retry("Allow at least 8 GiB of free space for the game, then try again.")
-        elif state == "cancelled":
-            self.retry("Download cancelled. You can resume by signing in again.")
-        elif state in ("signin_failed", "incomplete"):
-            self.retry("Steam did not finish. Check the message in Terminal. If you are signed out, choose Try again and sign in to Steam in the new Terminal window. Check your connection and game license if you are already signed in.")
-        else:
-            self.retry("Could not prepare the Steam download. Check Terminal for details and try again.")
-
-
 class ConsoleGuide(QDialog):
     def __init__(self, parent, language="English"):
         super().__init__(parent)
-        self.setWindowTitle("Do it yourself in Steam")
+        self.setWindowTitle("Steam Download Guide")
         self.setFixedWidth(430)
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
@@ -206,7 +102,7 @@ class ConsoleGuide(QDialog):
         launch = QPushButton("Open Steam Console")
         launch.clicked.connect(self.open_console)
         layout.addWidget(launch)
-        note("For each download below, copy the command, paste it in Steam Console and press Return.")
+        note("Allow 8 GiB. For each download below, copy the command, paste it in Steam Console and press Return.")
         step(2, "Download the game files")
         self.game_button = QPushButton()
         self.game_button.clicked.connect(lambda: self.copy(208202))
@@ -215,7 +111,8 @@ class ConsoleGuide(QDialog):
         self.language = QComboBox()
         self.language.addItems(list(LANGUAGES))
         self.language.setCurrentText(language)
-        layout.addWidget(self.language)
+        self.language.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        layout.addWidget(self.language, alignment=Qt.AlignmentFlag.AlignLeft)
         self.audio_button = QPushButton()
         self.audio_button.clicked.connect(lambda: self.copy(self.language_depot()))
         layout.addWidget(self.audio_button)

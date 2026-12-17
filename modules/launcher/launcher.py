@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QHBoxLayout, 
                                QPushButton, QVBoxLayout, QWidget)
 
 from steam import Session
-from setup_ui import Setup, BUNDLE, SteamGuide
+from setup_ui import Setup, BUNDLE, ConsoleGuide
 from game_data import available_languages, candidates, prepare_profile, retail_base
 
 
@@ -175,8 +175,9 @@ class Launcher(QWidget):
             self.engines.setCurrentIndex(self.engines.findData(name))
 
     def steam_guide(self):
-        guide = SteamGuide(self)
+        guide = ConsoleGuide(self, self.language)
         if guide.exec() and guide.base:
+            self.language = guide.language.currentText()
             self.refresh(str(guide.base))
         guide.deleteLater()
 

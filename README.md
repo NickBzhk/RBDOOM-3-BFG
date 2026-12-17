@@ -1,6 +1,6 @@
 ## macOS quick start
 
-Extract the entire fork and double-click **Install RBDOOM.command** to build and open the launcher. Choose **Install to Applications** to keep a copy. Select an existing game folder or use **Get files from Steam** to choose between manual downloads in the Steam client and automatic download and verification in Terminal. [Setup details and troubleshooting](modules/launcher/README.md)
+Extract the entire fork and double-click **Install RBDOOM.command** to build and open the launcher. Choose **Install to Applications** to keep a copy. Select an existing game folder or use **Get files from Steam** to open the three-step Steam Download Guide. [Setup details and troubleshooting](modules/launcher/README.md)
 
 ```
     ____   ____   ____                           _____  ____   ______ ______
