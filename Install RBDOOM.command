@@ -28,9 +28,9 @@ bundle="$work/build/dist/RBDOOM Launcher.app"
 codesign --verify "$bundle"
 if [[ ${1:-} == --check ]]; then echo "Launcher build verified."; exit 0; fi
 
-dest="$root/RBDOOM Launcher.app"
+dest="$root/RBDOOM Setup.app"
 if [[ -e "$dest" || -L "$dest" ]]; then
-  echo "Move the previous launcher out of this folder before rebuilding."
+  echo "Move the previous setup app out of this folder before rebuilding."
   exit 1
 fi
 mv "$bundle" "$dest"

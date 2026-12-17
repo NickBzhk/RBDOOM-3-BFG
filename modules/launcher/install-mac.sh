@@ -3,7 +3,7 @@
 set -euo pipefail
 apps=/Applications
 [[ -w "$apps" ]] || apps="$HOME/Applications"
-dest="$apps/RBDOOM Launcher.app"
+dest="$apps/DOOM 3 BFG.app"
 if [[ "$1" == engine ]]; then
   work=$(mktemp -d)
   mounted=no

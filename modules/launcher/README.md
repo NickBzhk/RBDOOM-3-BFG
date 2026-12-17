@@ -1,15 +1,22 @@
-# RBDOOM Launcher
+# RBDOOM Setup
 
 Optional Qt 6 desktop launcher for an existing RBDOOM installation. It runs as a separate process and leaves the upstream engine build unchanged. The UI, preferences, process lifecycle and Steam session logic are shared across Windows, Linux and macOS.
 
 ## Mac setup
 
-1. Quit any previous launcher. Double-click **Install RBDOOM.command** in the extracted repository. Terminal shows build output while uv prepares Python 3.11 and builds the app. Open **RBDOOM Launcher.app** directly on subsequent runs. To rebuild, first move the old app out of the source folder.
-2. **Install to Applications** copies the built launcher to Applications (or your personal Applications folder if needed). If the standard engine is missing, **Install engine** fetches the signed Mac Source Ports build. Allow space for a 1.5 GB disk image and the installed engine. Neither action requires Steam.
-3. Choose **RBDoom3BFG.app** for the standard game. Under **Game files**, select a detected copy or use **Browse…** to pick the DOOM 3 BFG Edition folder or its **base** subfolder. Look for `_common.resources`, `_ordered.resources`, `_sound_pc.resources` and `maps/mars_city1.resources`. The launcher checks for these files without verifying every asset. External folders get separate save profiles under the launcher's application data directory. Moving a game folder changes its profile key.
-4. Choose **Get files from Steam** to open the **Steam Download Guide**. Allow at least 8 GiB. Click **Open Steam Console** to reveal the hidden Console tab. Copy the game command, paste it into Steam and press Return. In step 3 select English, German, French, Italian, Spanish or Japanese. Repeat with the language command. A green check confirms each copy. Each downloaded language has its own save profile. Select installed languages under **Game files**. The launcher UI remains in English.
-5. Wait for Steam to confirm both downloads before selecting **Use Steam files**. The counter checks for required files and pending transfers. It cannot verify the full installation. Keep the downloaded folders in place. Upstream reports incomplete downloads with this method.
-6. Press **Play**. **Use Steam features** is optional and independent of file discovery.
+Quit any previous launcher. Double-click **Install RBDOOM.command** in the extracted repository. Terminal shows build output while uv prepares Python 3.11 and builds **RBDOOM Setup.app**. To rebuild, move the previous setup app out of the source folder first.
+
+1. **Files** searches Steam libraries and local data folders. Select a detected copy or use **Browse…** to pick DOOM 3 BFG Edition or its **base** subfolder. Look for `_common.resources`, `_ordered.resources`, `_sound_pc.resources` and `maps/mars_city1.resources`. Setup checks these files without verifying every asset. Use **Get files from Steam** if you need a copy.
+2. **Engine** scans for compatible executables. Choose **RBDoom3BFG.app** for standard play. If missing, **Install engine** fetches the signed Mac Source Ports build. Allow space for a 1.5 GB disk image and the installed engine. You can also select a trusted compatible executable manually.
+3. **Options** checks for Steam libraries locally. Steam features are optional. Account and license checks happen only at game launch when enabled.
+4. **Finish** shows the selected files, engine and Steam preference. Return to earlier steps to make changes. **Install to Applications** copies the launch app to Applications or your personal Applications folder and saves your settings. Keep the original engine and game data in place. External folders have separate save profiles. Moving a game folder changes its profile key.
+
+Open **DOOM 3 BFG** in Applications to play directly. Hold **Option** while opening it to change settings. Missing files or a missing engine reopen setup. The original **RBDOOM Setup.app** always opens setup.
+
+### Getting files from Steam
+
+Choose **Get files from Steam** to open the **Steam Download Guide**. Allow at least 8 GiB. Click **Open Steam Console** to reveal the hidden Console tab. Copy the game command, paste it into Steam and press Return. In step 3 select English, German, French, Italian, Spanish or Japanese. Repeat with the language command. A green check confirms each copy. Each downloaded language has its own save profile. Select installed languages under **Game files**. The launcher UI remains in English.
+Wait for Steam to confirm both downloads before selecting **Use Steam files**. The counter checks for required files and pending transfers. It cannot verify the full installation. Keep the downloaded folders in place. Upstream reports incomplete downloads with this method.
 
 These are source setup scripts. macOS may require approval to open downloaded files. The launcher is locally signed. To remove it, move the launcher app to Trash. The engine, game data and profiles remain separate.
 
@@ -28,15 +35,14 @@ Packaging replaces the generated bundle in `build/dist`. On macOS open the .app.
 ## Controls
 
 - Select an installed RBDoom3BFG executable if automatic discovery does not find it. Select game files separately. The launcher searches Steam libraries and the engine directory.
-- Both checkboxes default to off. **Play** saves the selection when the process starts. **Use Steam features** requests a session for the duration of that process.
-- **Don’t show this launcher again** launches immediately next time. Hold **Alt** (Mac **Option**) while opening the launcher to restore the window. The command-line option `--settings` also restores it. Clear the checkbox and press Play to persist the change.
+- Hold **Alt** (Mac **Option**) while opening the installed game to return to setup. The command-line option `--settings` also restores it.
 - If Steam is unavailable, turn off Steam features and play locally.
 
 ## Compatibility
 
 | Target | Discovery and optional integration | Verification |
 | --- | --- | --- |
-| macOS | Looks for the HD installation in Application Support, then /Applications/RBDoom3BFG.app. The HD preset retains the mod, audio config and zoom reticle. Uses Valve-signed libraries in the local Steam client and requests its overlay for the engine. | Apple Silicon development build |
+| macOS | Finds the standard engine in Applications and the optional HD installation in Application Support. The HD preset retains the mod, audio config and zoom reticle. Uses Valve-signed libraries in the local Steam client and requests its overlay for the engine. | Apple Silicon development build |
 | Windows | Looks beside the launcher or on PATH. For Steam set RBDOOM_STEAM_API to the absolute path of a trusted compatible steam_api64.dll. | Requires native verification |
 | Linux | Looks beside the launcher or on PATH. For Steam set RBDOOM_STEAM_API to the absolute path of a trusted compatible libsteam_api.so. | Requires native verification |
 
