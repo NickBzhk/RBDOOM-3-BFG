@@ -13,12 +13,22 @@ REQUIRED = ("_common.resources", "_ordered.resources", "_sound_pc.resources",
 FOLDERS = ("DOOM 3 BFG Edition", "DOOM 3 BFG", "DOOM 3")
 
 
+LANGUAGES = {
+    "English": (208203, "en"),
+    "German": (208204, "gr"),
+    "French": (208205, "fr"),
+    "Italian": (208206, "it"),
+    "Spanish": (208207, "sp"),
+    "Japanese": (208208, "jp"),
+}
+
+
 def depot_roots(root):
     for folder in (root, root / "Steam.AppBundle/Steam/Contents/MacOS"):
         yield folder / "steamapps/content/app_208200"
 
 
-def depot_state(root):
+def depot_state(root, language="English"):
     # Steam creates a patch file for each in-progress console download.
     def ready(number, files):
         if (root / f"state_208200_{number}.patch").exists():
@@ -29,13 +39,21 @@ def depot_state(root):
         except OSError:
             return False
 
-    return (ready(208202, REQUIRED), ready(208203, ("_sound_pc_en.resources", "strings/english.lang")))
+    depot, code = LANGUAGES[language]
+    return (ready(208202, REQUIRED), ready(depot, (
+        f"_sound_pc_{code}.resources", f"strings/{language.lower()}.lang")))
+
+
+def available_languages(base):
+    if base.parent.name != "depot_208202":
+        return []
+    return [name for name in LANGUAGES if all(depot_state(base.parent.parent, name))]
 
 
 def retail_base(folder):
     for base in (folder / "base", folder):
         try:
-            if base.parent.name == "depot_208202" and not all(depot_state(base.parent.parent)):
+            if base.parent.name == "depot_208202" and not available_languages(base):
                 continue
             if (base.parent / ".downloading").exists():
                 continue
@@ -115,11 +133,16 @@ def candidates(engine, saved="", roots=None):
     return result
 
 
-def prepare_profile(base, profiles, hd=False):
+def prepare_profile(base, profiles, hd=False, language="English"):
     """Keep saves outside store directories. Never copy or link a retail savegame."""
     if sys.platform == "darwin" and base == (SUPPORT / "base").resolve():
         return SUPPORT
     key = hashlib.sha256(os.fsencode(base)).hexdigest()[:16]
+    if base.parent.name == "depot_208202":
+        if language not in available_languages(base):
+            raise FileNotFoundError(f"Missing {language} game files")
+        if language != "English":
+            key += "-" + language.lower()
     profile = profiles / key
     target = profile / "base"
     target.mkdir(parents=True, exist_ok=True)
@@ -159,9 +182,11 @@ def prepare_profile(base, profiles, hd=False):
                 "maps", "sound", "strings", "video", "wads", "classicmusic", "default.cfg"):
             mount(item, target / item.name)
     if base.parent.name == "depot_208202":
-        english = base.parent.parent / "depot_208203/base"
-        mount(english / "_sound_pc_en.resources", target / "_sound_pc_en.resources")
-        mount(english / "strings", target / "strings")
+        depot, code = LANGUAGES[language]
+        localized = base.parent.parent / f"depot_{depot}/base"
+        audio = f"_sound_pc_{code}.resources"
+        mount(localized / audio, target / audio)
+        mount(localized / "strings", target / "strings")
     if hd:
         mod = SUPPORT / "mod_D3HDP_Lite"
         local = profile / mod.name

@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QHBoxLayout, 
 
 from steam import Session
 from setup_ui import Setup, BUNDLE, SteamGuide
-from game_data import candidates, prepare_profile, retail_base
+from game_data import available_languages, candidates, prepare_profile, retail_base
 
 
 def executable(path):
@@ -41,6 +41,7 @@ class Launcher(QWidget):
         super().__init__()
         self.settings = QSettings()
         custom = self.settings.value("engine", "")
+        self.language = self.settings.value("language", "English")
         self.saved = self.settings.value("base", "")
         self.session = None
         self.process = QProcess(self)
@@ -145,8 +146,14 @@ class Launcher(QWidget):
     def refresh(self, selected):
         self.files.clear()
         for base, source in candidates(self.engine, selected).items():
-            self.files.addItem(f"{source} — {base.parent.name}", str(base))
-            self.files.setItemData(self.files.count()-1, str(base), Qt.ItemDataRole.ToolTipRole)
+            languages = available_languages(base)
+            languages.sort(key=lambda name: name != self.language)
+            for language in languages or [None]:
+                name = f"Steam — {language}" if language else f"{source} — {base.parent.name}"
+                self.files.addItem(name, str(base))
+                index = self.files.count() - 1
+                self.files.setItemData(index, language, Qt.ItemDataRole.UserRole + 1)
+                self.files.setItemData(index, str(base), Qt.ItemDataRole.ToolTipRole)
         if selected and self.files.findData(selected) < 0:
             self.files.setCurrentIndex(-1)
         self.show_path()
@@ -199,7 +206,9 @@ class Launcher(QWidget):
 
     def begin(self):
         override = QApplication.queryKeyboardModifiers() & Qt.KeyboardModifier.AltModifier
-        if self.saved and self.files.currentData() and self.skip.isChecked() and not override and "--settings" not in sys.argv:
+        language = self.files.currentData(Qt.ItemDataRole.UserRole + 1)
+        if (self.saved and self.files.currentData() and language in (None, self.language)
+                and self.skip.isChecked() and not override and "--settings" not in sys.argv):
             self.launch()
         else:
             self.show()
@@ -216,7 +225,10 @@ class Launcher(QWidget):
             return
         root = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))
         try:
-            profile = prepare_profile(Path(data), root / "Profiles", self.engine.name == "RBDoom3BFG HD Engine.app")
+            language = self.files.currentData(Qt.ItemDataRole.UserRole + 1)
+            profile = prepare_profile(Path(data), root / "Profiles",
+                                      self.engine.name == "RBDoom3BFG HD Engine.app",
+                                      language or "English")
         except OSError as exc:
             self.problem(f"Could not prepare the game folder. {exc}")
             return
@@ -234,6 +246,8 @@ class Launcher(QWidget):
             args = ["+set", "fs_basepath", str(runtime), "+set", "fs_game", "mod_D3HDP_Lite",
                     "+set", "g_aimReticleOnZoom", "1"]
         args += ["+set", "fs_savepath", str(profile)]
+        if language:
+            args += ["+set", "sys_lang", language.lower()]
         if self.steam.isChecked():
             try:
                 self.session = Session()
@@ -248,6 +262,9 @@ class Launcher(QWidget):
         self.process.start(str(binary), args)
 
     def started(self):
+        language = self.files.currentData(Qt.ItemDataRole.UserRole + 1)
+        if language:
+            self.settings.setValue("language", language)
         self.settings.setValue("base", self.files.currentData())
         self.settings.setValue("engine", str(self.engine))
         self.settings.setValue("steam", self.steam.isChecked())

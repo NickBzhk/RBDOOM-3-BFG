@@ -67,3 +67,20 @@ class GameDataTests(unittest.TestCase):
         profile = prepare_profile(base, self.root / "profiles")
         self.assertEqual((profile / "base/strings/english.lang").read_bytes(), b"text")
         self.assertEqual((profile / "base/_sound_pc_en.resources").read_bytes(), b"audio")
+
+    def test_language_profiles(self):
+        downloads = self.root / "app_208200"
+        base = self.game(downloads / "depot_208202")
+        profiles = self.root / "profiles"
+        for number, language, code in ((208204, "German", "gr"), (208208, "Japanese", "jp")):
+            audio = downloads / f"depot_{number}/base"
+            (audio / "strings").mkdir(parents=True)
+            (audio / f"strings/{language.lower()}.lang").write_bytes(b"text")
+            (audio / f"_sound_pc_{code}.resources").write_bytes(b"audio")
+            self.assertEqual(retail_base(base), base)
+            profile = prepare_profile(base, profiles, language=language)
+            self.assertTrue((profile / f"base/_sound_pc_{code}.resources").is_file())
+            self.assertTrue((profile / f"base/strings/{language.lower()}.lang").is_file())
+        self.assertEqual(len(list(profiles.iterdir())), 2)
+        with self.assertRaises(FileNotFoundError):
+            prepare_profile(base, profiles, language="English")

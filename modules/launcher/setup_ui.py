@@ -7,8 +7,8 @@ import sys
 
 from PySide6.QtCore import QProcess, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices
-from game_data import depot_roots, depot_state, retail_base, steam_roots
-from PySide6.QtWidgets import QApplication, QDialog, QLabel, QProgressBar, QPushButton, QVBoxLayout
+from game_data import LANGUAGES, depot_roots, depot_state, retail_base, steam_roots
+from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QLabel, QProgressBar, QPushButton, QVBoxLayout
 
 ROOT = Path(__file__).resolve().parent
 FROZEN = getattr(sys, "frozen", False)
@@ -122,8 +122,9 @@ class SteamGuide(QDialog):
             self.check()
 
     def manual(self):
-        guide = ConsoleGuide(self)
+        guide = ConsoleGuide(self, self.parent().language)
         if guide.exec() and guide.base:
+            self.parent().language = guide.language.currentText()
             self.base = guide.base
             self.accept()
         guide.deleteLater()
@@ -183,7 +184,7 @@ class SteamGuide(QDialog):
 
 
 class ConsoleGuide(QDialog):
-    def __init__(self, parent):
+    def __init__(self, parent, language="English"):
         super().__init__(parent)
         self.setWindowTitle("Do it yourself in Steam")
         self.setFixedWidth(430)
@@ -197,17 +198,32 @@ class ConsoleGuide(QDialog):
             layout.addWidget(label)
             return label
 
-        note("Open the hidden Console tab in the Steam app. Sign in there if prompted.")
+        def step(number, text):
+            label = note(f"{number}.  {text}")
+            label.setStyleSheet("font-size:16px; font-weight:bold; color:white")
+
+        step(1, "Open the Steam Console")
         launch = QPushButton("Open Steam Console")
         launch.clicked.connect(self.open_console)
         layout.addWidget(launch)
-        note("Copy each command, paste it into the Console tab in Steam and press Return. Steam downloads the files.")
-        for title, depot in (("Game files", 208202), ("English audio and text", 208203)):
-            note(title)
-            button = QPushButton(f"Copy   download_depot 208200 {depot}")
-            button.clicked.connect(lambda checked=False, n=depot: self.copy(n))
-            layout.addWidget(button)
-        self.feedback = note("Wait for Steam to finish both downloads. If files are missing or damaged, use Terminal to verify a separate copy.")
+        note("For each download below, copy the command, paste it in Steam Console and press Return.")
+        step(2, "Download the game files")
+        self.game_button = QPushButton()
+        self.game_button.clicked.connect(lambda: self.copy(208202))
+        layout.addWidget(self.game_button)
+        step(3, "Choose your game language")
+        self.language = QComboBox()
+        self.language.addItems(list(LANGUAGES))
+        self.language.setCurrentText(language)
+        layout.addWidget(self.language)
+        self.audio_button = QPushButton()
+        self.audio_button.clicked.connect(lambda: self.copy(self.language_depot()))
+        layout.addWidget(self.audio_button)
+        self.feedback = note("Download the selected audio and text. Each language uses a separate save profile.")
+        self.reset_timer = QTimer(self)
+        self.reset_timer.setSingleShot(True)
+        self.reset_timer.timeout.connect(self.reset_buttons)
+        self.reset_buttons()
         self.bar = QProgressBar()
         self.count = note("Waiting for both packages…")
         self.bar.setRange(0, 2)
@@ -218,22 +234,45 @@ class ConsoleGuide(QDialog):
         layout.addWidget(self.close_button)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.check)
-        self.timer.start(2500)
+        self.language.currentIndexChanged.connect(self.language_changed)
+        self.check()
+
+    def language_depot(self):
+        return LANGUAGES[self.language.currentText()][0]
+
+    def reset_buttons(self):
+        for button, number in ((self.game_button, 208202), (self.audio_button, self.language_depot())):
+            button.setText(f"Copy   download_depot 208200 {number}")
+            button.setStyleSheet("")
+
+    def language_changed(self):
+        self.reset_timer.stop()
+        self.reset_buttons()
+        self.feedback.setText("Copy the language command above to download the selected audio and text.")
         self.check()
 
     def copy(self, depot):
+        self.reset_buttons()
+        button = self.game_button if depot == 208202 else self.audio_button
         QApplication.clipboard().setText(f"download_depot 208200 {depot}")
-        self.feedback.setText("Copied. Paste in Steam Console and press Return.")
+        button.setText(f"✓ Copied   download_depot 208200 {depot}")
+        button.setStyleSheet("background:#185441; color:#d3ffe9; font-weight:bold")
+        self.reset_timer.start(2200)
+        self.feedback.setText("Paste in Steam Console and press Return.")
 
     def open_console(self):
         if not QDesktopServices.openUrl(QUrl("steam://open/console")):
             self.feedback.setText("Could not open Steam. Install the desktop client or open steam://open/console in your browser.")
 
     def check(self):
+        self.base = None
+        self.close_button.setText("Close")
+        if not self.timer.isActive():
+            self.timer.start(2500)
         count = 0
         for steam in steam_roots():
             for root in depot_roots(steam):
-                state = depot_state(root)
+                state = depot_state(root, self.language.currentText())
                 count = max(count, sum(state))
                 if all(state):
                     self.base = root / "depot_208202/base"

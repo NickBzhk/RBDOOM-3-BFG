@@ -57,6 +57,16 @@ class SetupTests(unittest.TestCase):
                 for depot in (208202, 208203):
                     guide.copy(depot)
                     clipboard.return_value.setText.assert_called_with(f"download_depot 208200 {depot}")
+                    self.assertIn("Copied", (guide.game_button if depot == 208202 else guide.audio_button).text())
+                for index, name in enumerate(("English", "German", "French", "Italian", "Spanish", "Japanese")):
+                    guide.language.setCurrentIndex(index)
+                    self.assertEqual(guide.language.currentText(), name)
+                    guide.audio_button.click()
+                    clipboard.return_value.setText.assert_called_with(f"download_depot 208200 {208203 + index}")
+                    self.assertIn("Copied", guide.audio_button.text())
+                    self.assertNotIn("Copied", guide.game_button.text())
+                guide.reset_timer.timeout.emit()
+                self.assertNotIn("Copied", guide.audio_button.text())
             QTimer.singleShot(10, guide.close_button.click)
             self.assertEqual(guide.exec(), 1)
             self.assertIsNone(guide.base)
