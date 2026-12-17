@@ -2,6 +2,10 @@
 
 Keep the fork independently releasable and compatible with upstream. Use English for all new game and launcher text, errors, documentation, agent instructions, code comments, commits and release notes until another language is explicitly supported. Preserve existing upstream translations.
 
+## Local instructions
+
+Read this shared guide first. If `AGENTS.local.md` exists beside it, read that file before starting work and apply its checkout-specific instructions alongside this guide. If it is absent, continue with this guide alone. Keep local instructions out of commits, public issues, pull requests and release artifacts.
+
 ## Git workflow
 
 - `origin` is NickBzhk/RBDOOM-3-BFG. `upstream` is RobertBeckebans/RBDOOM-3-BFG. Check the remotes, current branch, base commit and local changes before editing. Add the upstream fetch remote if missing. Preserve unrelated edits.
@@ -11,7 +15,7 @@ Keep the fork independently releasable and compatible with upstream. Use English
 
 ## Desktop platform policy
 
-- Design for Windows, Linux and macOS. Our team owns Apple support, specifically macOS builds, runtime testing and maintenance on Apple Silicon. Contributions and native verification for Windows and Linux are welcome. They are not a prerequisite for local macOS delivery. Choose languages, frameworks and libraries that support all three systems. Do not select Mac-only solutions for product features.
+- Design for Windows, Linux and macOS. Choose languages, frameworks and libraries that support all three systems. Do not select Mac-only solutions for product features.
 - Keep one shared implementation for the interface, settings, launch flow and feature logic. Limit platform adapters to unavoidable differences such as executable discovery, packaging and OS integration. Never require a platform-specific component to build or use the shared features on other systems.
 - Document the build and test matrix for each module. Distinguish a portable implementation from a verified build on each OS. Record missing coverage explicitly.
 
