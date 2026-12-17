@@ -15,3 +15,21 @@ if sys.platform == "darwin":
     args += ["--icon", str(root.parents[1] / "neo/sys/posix/res/Doom3BFG.icns"),
              "--osx-bundle-identifier", "io.github.nickbzhk.rbdoom-launcher"]
 run(args + ["launcher.py"])
+
+if sys.platform == "darwin" and os.uname().machine == "arm64":
+    from zipfile import ZipFile
+    import subprocess
+
+    bundle = build / "dist/RBDOOM Launcher.app"
+    contents = bundle / "Contents"
+    helper = contents / "Helpers/RBDoom3BFG"
+    helper.parent.mkdir(exist_ok=True)
+    with ZipFile(root.parent / "engine/macos-arm64/runtime.zip") as archive:
+        helper.write_bytes(archive.read(helper.name))
+        helper.chmod(0o755)
+        for name in archive.namelist():
+            if name.startswith("renderprogs2/spirv/") and name.endswith(".bin"):
+                archive.extract(name, contents / "Resources")
+    subprocess.run(["codesign", "--verify", helper], check=True)
+    subprocess.run(["codesign", "--force", "--sign", "-", bundle], check=True)
+    subprocess.run(["codesign", "--verify", "--deep", bundle], check=True)

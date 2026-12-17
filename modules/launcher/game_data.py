@@ -141,9 +141,9 @@ def candidates(engine, saved="", roots=None):
     return result
 
 
-def prepare_profile(base, profiles, hd=False, language="English"):
+def prepare_profile(base, profiles, hd=False, language="English", *, isolated=False):
     """Keep saves outside store directories. Never copy or link a retail savegame."""
-    if sys.platform == "darwin" and base == (SUPPORT / "base").resolve():
+    if not isolated and sys.platform == "darwin" and base == (SUPPORT / "base").resolve():
         return SUPPORT
     key = hashlib.sha256(os.fsencode(base)).hexdigest()[:16]
     if base.parent.name == "depot_208202":

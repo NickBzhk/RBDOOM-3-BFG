@@ -32,6 +32,8 @@ class WizardTests(unittest.TestCase):
         self.client = self.enterContext(patch("launcher.client_files"))
         self.enterContext(patch("launcher.QSettings", return_value=self.settings))
         self.enterContext(patch("launcher.BUNDLE", None))
+        self.runtime = self.enterContext(patch("launcher.fork_engine.runtime", return_value=None))
+        self.enterContext(patch("launcher.QMessageBox.question", side_effect=AssertionError("Unexpected install prompt")))
         self.enterContext(patch("launcher.QApplication.queryKeyboardModifiers",
                                 return_value=Qt.KeyboardModifier.NoModifier))
 
@@ -113,3 +115,71 @@ class WizardTests(unittest.TestCase):
             self.assertEqual(missing.stack.currentIndex(), 1)
             launch.assert_called_once()
             missing.hide()
+
+    def provider(self):
+        from fork_engine import LIBRARIES
+        app = self.base.parent / "RBDoom3BFG.app"
+        binaries = app / "Contents/MacOS"
+        binaries.mkdir(parents=True)
+        (binaries / "RBDoom3BFG").symlink_to(self.engine)
+        for name in LIBRARIES:
+            (binaries / name).touch()
+        resources = app / "Contents/Resources/base"
+        resources.mkdir(parents=True)
+        for name in ("_rbdoom_core.pk4", "_rbdoom_global_illumination_data.pk4"):
+            (resources / name).touch()
+        self.scan.return_value = [app]
+        self.runtime.return_value = (self.engine, self.base)
+        return app
+
+    def test_default_fork_and_original_persistence(self):
+        provider = self.provider()
+        w = Launcher()
+        w.next.click()
+        self.assertTrue(w.is_fork)
+        self.assertTrue(w.engine_ready())
+        self.assertEqual(w.engine, provider)
+        self.assertEqual(w.engines.itemText(1), "Original RBDOOM")
+        w.save_settings()
+        self.assertTrue(Launcher().is_fork)
+        w.engines.setCurrentIndex(1)
+        w.go(0)
+        w.next.click()
+        self.assertFalse(w.is_fork)
+        w.save_settings()
+        restored = Launcher()
+        restored.go(1)
+        self.assertFalse(restored.is_fork)
+        self.assertEqual(restored.engine, provider)
+
+    def test_install_keeps_variant(self):
+        from PySide6.QtWidgets import QMessageBox
+        self.enterContext(patch("launcher.sys.platform", "darwin"))
+        provider = self.provider()
+        for index in (0, 1):
+            self.scan.return_value = []
+            w = Launcher()
+            w.next.click()
+            w.engines.setCurrentIndex(index)
+            self.assertFalse(w.engine_ready())
+            self.assertEqual(w.next.text(), "Install engine…")
+            self.scan.return_value = [provider]
+            with patch("launcher.QMessageBox.question", return_value=QMessageBox.Yes), patch("launcher.Setup") as setup:
+                setup.return_value.run.return_value = True
+                w.next.click()
+            self.assertEqual(w.is_fork, index == 0)
+            self.assertTrue(w.engine_ready())
+            self.assertEqual(w.next.text(), "Continue")
+
+    def test_missing_fork_does_not_start_original(self):
+        self.provider()
+        w = Launcher()
+        w.go(1)
+        w.save_settings()
+        self.runtime.return_value = None
+        with patch.object(Launcher, "launch") as launch:
+            restored = Launcher()
+            restored.begin()
+            launch.assert_not_called()
+            self.assertEqual(restored.stack.currentIndex(), 1)
+            restored.hide()

@@ -8,6 +8,7 @@ from PySide6.QtCore import QLockFile, QProcess, QProcessEnvironment, QSettings, 
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QHBoxLayout, QFileDialog, QLabel, QMessageBox,
                                QPushButton, QStackedWidget, QVBoxLayout, QWidget)
 
+import fork_engine
 from steam import Session, client_files
 from setup_ui import Setup, BUNDLE, ConsoleGuide
 from game_data import available_languages, candidates, prepare_profile, retail_base
@@ -46,6 +47,9 @@ class Launcher(QWidget):
         self.settings = QSettings()
         self.custom = self.settings.value("engine", "")
         self.install_needed = bool(BUNDLE and BUNDLE.name != "DOOM 3 BFG.app")
+        self.fork = fork_engine.runtime(BUNDLE)
+        self.provider = None
+        self.saved_kind = self.settings.value("engineKind", "")
         self.language = self.settings.value("language", "English")
         self.saved = self.settings.value("base", "")
         self.session = None
@@ -125,7 +129,13 @@ class Launcher(QWidget):
         self.engines = picker(engine, self.choose)
         self.engines.setPlaceholderText("Choose an engine")
         if self.custom and valid_engine(Path(self.custom)):
-            self.engines.addItem(Path(self.custom).name, self.custom)
+            saved = Path(self.custom)
+            if self.fork and (self.saved_kind == "fork" or
+                              (not self.saved_kind and saved.name == "RBDoom3BFG.app")):
+                self.provider = saved
+                self.engines.addItem("RBDOOM Fork (recommended)", "@fork")
+            else:
+                self.engines.addItem(saved.name, self.custom)
             self.engines.setCurrentIndex(0)
         self.engine_path = note(engine)
         rescan = QPushButton("Search again")
@@ -191,14 +201,26 @@ class Launcher(QWidget):
     def update_steps(self):
         index = self.stack.currentIndex()
         valid = self.valid_files()
-        ready = valid_engine(self.engine)
+        ready = self.engine_ready()
         self.engines.setToolTip(str(self.engine or ""))
         install = index == 1 and sys.platform == "darwin" and not ready
-        self.engine_hint.setText("Install RBDoom3BFG from Mac Source Ports or browse to an existing copy."
-                                 if install else "Choose RBDoom3BFG for the original game.")
-        self.engine_path.setText(f"Found in {self.engine.parent.name}" if ready else "No engine found.")
+        if self.is_fork:
+            hint = "Uses our engine and shaders with Mac Source Ports resources."
+        elif self.engine and self.engine.name == "RBDoom3BFG.app":
+            hint = "Runs the original Mac Source Ports engine."
+        else:
+            hint = "Choose an installed engine or browse to one."
+        self.engine_hint.setText(hint)
+        if ready:
+            component = "Resources" if self.is_fork else "Engine"
+            status = f"{component} found in {self.engine.parent.name}."
+        elif self.is_fork and self.provider:
+            status = "Missing resources. Browse to a complete RBDoom3BFG.app."
+        else:
+            status = "Install Mac Source Ports to continue." if install else "No engine found."
+        self.engine_path.setText(status)
         if sys.platform == "darwin":
-            self.engine_install.setVisible(ready and self.engines.findText("RBDoom3BFG.app") < 0)
+            self.engine_install.setVisible(ready and self.provider is None)
         self.stage.setText(f"RBDOOM    /    STEP {index + 1} OF 4")
         self.back.setVisible(index > 0)
         finish = "Install to Applications" if self.install_needed else "Save settings"
@@ -211,26 +233,45 @@ class Launcher(QWidget):
             steam = "Steam enabled" if self.steam.isChecked() else "Local play"
             self.summary.setText(f"Game files    {self.files.currentText()}\n\nEngine    {self.engines.currentText()}\n\n{steam}")
 
-    def scan_engines(self):
-        current = self.engines.currentData() or self.custom
-        paths = list(dict.fromkeys(installed()))
+    @property
+    def is_fork(self):
+        return self.engines.currentData() == "@fork"
+
+    def engine_ready(self):
+        if not valid_engine(self.engine):
+            return False
+        return not self.is_fork or bool(self.fork and fork_engine.compatible(self.engine))
+
+    def scan_engines(self, preferred=None):
+        current = preferred or self.engines.currentData()
+        paths = list(installed())
         paths.sort(key=lambda path: path.name == "RBDoom3BFG HD Engine.app")
-        if current:
-            paths.insert(0, Path(current))
+        if self.engine:
+            paths.insert(0, self.engine)
+        if preferred and preferred != "@fork":
+            paths.insert(0, Path(preferred))
+        paths = [p for p in dict.fromkeys(paths) if valid_engine(p)]
+        self.provider = next((p for p in paths if fork_engine.compatible(p)), None)
         self.engines.blockSignals(True)
         self.engines.clear()
-        for path in dict.fromkeys(paths):
-            if valid_engine(path):
-                self.engines.addItem(path.name, str(path))
-                self.engines.setItemData(self.engines.count()-1, str(path), Qt.ItemDataRole.ToolTipRole)
+        if self.fork:
+            self.engines.addItem("RBDOOM Fork (recommended)", "@fork")
+        for path in paths:
+            label = "Original RBDOOM" if path.name == "RBDoom3BFG.app" else path.name
+            self.engines.addItem(label, str(path))
+            self.engines.setItemData(self.engines.count()-1, str(path), Qt.ItemDataRole.ToolTipRole)
+        if self.fork and not any(p.name == "RBDoom3BFG.app" for p in paths):
+            self.engines.addItem("Original RBDOOM", "@original")
+        if current == "@original" and self.provider:
+            current = str(self.provider)
         if self.engines.count():
-            self.engines.setCurrentIndex(0)
+            self.engines.setCurrentIndex(max(0, self.engines.findData(current)))
         self.engines.blockSignals(False)
 
     def go(self, index):
         if index > 0 and not self.valid_files():
             index = 0
-        elif index > 1 and not valid_engine(self.engine):
+        elif index > 1 and not self.engine_ready():
             index = 1
         if index == 0:
             self.refresh(self.files.currentData() or self.saved)
@@ -258,9 +299,9 @@ class Launcher(QWidget):
         if not self.valid_files():
             self.go(0)
             self.show_path()
-        elif index == 1 and sys.platform == "darwin" and not valid_engine(self.engine):
+        elif index == 1 and sys.platform == "darwin" and not self.engine_ready():
             self.setup("engine")
-        elif index > 0 and not valid_engine(self.engine):
+        elif index > 0 and not self.engine_ready():
             self.go(1)
         elif index == 3:
             if self.install_needed:
@@ -283,7 +324,9 @@ class Launcher(QWidget):
     @property
     def engine(self):
         value = self.engines.currentData()
-        return Path(value) if value else None
+        if value == "@fork":
+            return self.provider
+        return Path(value) if value and value != "@original" else None
 
     def show_path(self):
         language = self.files.currentData(Qt.ItemDataRole.UserRole + 1)
@@ -331,9 +374,11 @@ class Launcher(QWidget):
             if not valid_engine(Path(name)):
                 QMessageBox.warning(self, "Invalid engine", "Select an executable RBDoom3BFG application.")
                 return
-            if self.engines.findData(name) < 0:
-                self.engines.addItem(Path(name).name, name)
-            self.engines.setCurrentIndex(self.engines.findData(name))
+            keep_fork = self.is_fork and fork_engine.compatible(Path(name))
+            self.scan_engines(name)
+            if keep_fork:
+                self.engines.setCurrentIndex(self.engines.findData("@fork"))
+            self.update_steps()
 
     def steam_guide(self):
         guide = ConsoleGuide(self, self.language)
@@ -354,9 +399,14 @@ class Launcher(QWidget):
         success = dialog.run()
         dialog.deleteLater()
         if success:
+            keep_fork = self.is_fork
             self.scan_engines()
-            self.engines.setCurrentIndex(self.engines.findText("RBDoom3BFG.app"))
+            if not keep_fork and self.provider:
+                self.engines.setCurrentIndex(self.engines.findData(str(self.provider)))
             self.update_steps()
+            if not self.provider:
+                QMessageBox.warning(self, "Missing resources",
+                                    "Select a complete Mac Source Ports installation with Browse…")
         self.adjustSize()
 
     def begin(self):
@@ -365,11 +415,12 @@ class Launcher(QWidget):
         matched = (self.valid_files() and self.saved == self.files.currentData()
                    and self.files.currentData(Qt.ItemDataRole.UserRole + 1) in
                    (None, self.settings.value("language", "English")))
-        engine_ok = valid_engine(self.engine) and str(self.engine) == self.settings.value("engine", "")
+        engine_ok = (self.engine_ready() and str(self.engine) == self.custom
+                     and (self.saved_kind != "fork" or self.is_fork))
         if configured and matched and engine_ok:
             self.unlocked = 3
             self.update_steps()
-        if configured and matched and not engine_ok:
+        if configured and matched and not engine_ok and not self.install_needed:
             self.go(1)
         if (configured and matched and engine_ok and not self.install_needed
                 and not override and "--settings" not in sys.argv):
@@ -380,7 +431,7 @@ class Launcher(QWidget):
     def launch(self):
         if self.process.state() != QProcess.ProcessState.NotRunning:
             return
-        if not valid_engine(self.engine):
+        if not self.engine_ready():
             self.go(1)
             self.problem("Choose an installed RBDoom3BFG executable first.")
             return
@@ -392,9 +443,10 @@ class Launcher(QWidget):
         root = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))
         try:
             language = self.files.currentData(Qt.ItemDataRole.UserRole + 1)
-            profile = prepare_profile(Path(data), root / "Profiles",
+            profiles = root / ("ForkProfiles" if self.is_fork else "Profiles")
+            profile = prepare_profile(Path(data), profiles,
                                       self.engine.name == "RBDoom3BFG HD Engine.app",
-                                      language or "English")
+                                      language or "English", isolated=self.is_fork)
         except OSError as exc:
             self.problem(f"Could not prepare the game folder. {exc}")
             return
@@ -406,7 +458,14 @@ class Launcher(QWidget):
             if "LD_LIBRARY_PATH_ORIG" in os.environ:
                 env.insert("LD_LIBRARY_PATH", os.environ["LD_LIBRARY_PATH_ORIG"])
         args = []
-        if self.engine.name == "RBDoom3BFG HD Engine.app":
+        if self.is_fork:
+            binary, shaders = self.fork
+            try:
+                args = fork_engine.configure(self.engine, shaders, profile, env)
+            except OSError as exc:
+                self.problem(f"Could not connect the fork shaders. {exc}")
+                return
+        elif self.engine.name == "RBDoom3BFG HD Engine.app":
             runtime = self.engine.parent
             env.insert("ALSOFT_CONF", str(runtime / "alsoft.conf"))
             args = ["+set", "fs_basepath", str(runtime), "+set", "fs_game", "mod_D3HDP_Lite",
@@ -435,6 +494,7 @@ class Launcher(QWidget):
             self.settings.setValue("language", language)
         self.settings.setValue("base", self.files.currentData())
         self.settings.setValue("engine", str(self.engine))
+        self.settings.setValue("engineKind", "fork" if self.is_fork else "installed")
         self.settings.setValue("steam", self.steam.isChecked())
         self.settings.remove("skip")
         self.settings.sync()

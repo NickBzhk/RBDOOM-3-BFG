@@ -50,3 +50,5 @@ neo/bin/
 
 /RBDOOM Launcher.app/
 /RBDOOM Setup.app/
+
+!modules/engine/macos-arm64/runtime.zip

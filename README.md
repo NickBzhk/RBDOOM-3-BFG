@@ -1,6 +1,6 @@
 ## macOS quick start
 
-Extract the fork and double-click **Install RBDOOM.command**. Follow the four setup steps to select your game files, engine and optional Steam features, then install **DOOM 3 BFG** in Applications. Open it to play directly. Run **RBDOOM Setup.app** again to change settings. [Setup details and troubleshooting](modules/launcher/README.md)
+Extract the fork and double-click **Install RBDOOM.command**. Follow the four setup steps to select your game files, engine and optional Steam features, then install **DOOM 3 BFG** in Applications. On Apple Silicon, **RBDOOM Fork** is selected by default. Choose **Original RBDOOM** to use the Mac Source Ports executable. Open **DOOM 3 BFG** to play directly. Run **RBDOOM Setup.app** again to change settings. [Setup details and troubleshooting](modules/launcher/README.md)
 
 ```
     ____   ____   ____                           _____  ____   ______ ______
