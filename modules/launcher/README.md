@@ -9,9 +9,19 @@ Quit any previous launcher. Double-click **Install RBDOOM.command** in the extra
 1. **Files** searches Steam libraries and local data folders. Select a detected copy or use **Browse…** to pick DOOM 3 BFG Edition or its **base** subfolder. Look for `_common.resources`, `_ordered.resources`, `_sound_pc.resources` and `maps/mars_city1.resources`. Setup checks these files without verifying every asset. Use **Get files from Steam** if you need a copy.
 2. **Engine** defaults to **RBDOOM Fork** on Apple Silicon. Choose **Original RBDOOM** for the Mac Source Ports executable. Both use Mac Source Ports resources. If missing, click **Install engine…** and confirm the download. Allow about 3.2 GB for the disk image and installation. Setup remembers your selection. Each engine has separate saves. See the [engine build notes](../engine/README.md).
 3. **Options** checks for Steam libraries locally. Steam features default to on for Steam copies and off for local copies. You can change this choice before finishing setup. Account and license checks happen only at game launch when enabled.
-4. **Finish** shows the selected files, engine and Steam preference. Return to earlier steps to make changes. **Install to Applications** copies the launch app to Applications or your personal Applications folder and saves your settings. Keep the original engine and game data in place. External folders have separate save profiles. Moving a game folder changes its profile key.
+4. **Finish** shows the selected files, engine, texture pack and Steam preference. Return to earlier steps to make changes. **Install to Applications** copies the launch app to Applications or your personal Applications folder and saves your settings. Keep the original engine and game data in place. External folders have separate save profiles. Moving a game folder changes its profile key.
 
 Open **DOOM 3 BFG** in Applications to play directly. Run **RBDOOM Setup.app** again to change settings. Missing files or a missing engine reopen setup.
+
+### Optional HD textures
+
+In **Options**, enable **Use HD textures**. H3llBaron's [D3HDP for DOOM 3 (2004)](https://www.nexusmods.com/doom3/mods/1672) targets a different game.
+
+- Select **Use existing D3HDP BFG Lite** if Setup finds a local pack. Alternatively, choose **Choose folder…** and select `mod_D3HDP_Lite` or its parent. Keep this folder in place.
+- For a fresh install, download the full BFG Lite ZIP from [Nexus Mods](https://www.nexusmods.com/doom3/mods/1679?tab=files) or [ModDB](https://www.moddb.com/mods/d3hdp-bfg-lite/downloads/d3hdp-bfg-lite). Select **Import ZIP…**. Setup checks space and extracts visual assets under `HDPacks` in the launcher's application data. You can remove the ZIP after import.
+- Finish setup as usual. The first launch generates a local image cache. HD profiles are separate per pack path, engine, game installation and language. Disable HD in Setup to return to your previous vanilla saves. Disabling HD keeps the imported files and saves. Remove unused imports manually only after switching away from them.
+
+Setup mounts textures, materials, models, skins and environment maps. It skips scripts, settings, maps, shaders and saves from the selected pack. The separate legacy HD engine already supplies its own mod. No packs are bundled. The import uses Python's standard ZIP support. Local testing covered ZIP fixtures and an existing pack on Apple Silicon with the fork engine. Other platforms and a fresh full download remain unverified. HD requires permission to create directory symlinks.
 
 ### Getting files from Steam
 

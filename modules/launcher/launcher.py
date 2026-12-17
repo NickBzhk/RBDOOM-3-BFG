@@ -9,6 +9,8 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QHBoxLayout, 
                                QPushButton, QStackedWidget, QVBoxLayout, QWidget)
 
 import fork_engine
+import hd_pack
+from hd_ui import HDOptions
 from steam import Session, client_files
 from setup_ui import Setup, BUNDLE, ConsoleGuide
 from game_data import available_languages, candidates, prepare_profile, retail_base
@@ -156,6 +158,10 @@ class Launcher(QWidget):
         options.addWidget(self.steam)
         note(options, "Track playtime and show your in-game status. Leave unchecked to play locally.")
         self.steam_status = note(options)
+        self.hd = HDOptions(self.settings)
+        options.addWidget(self.hd)
+        self.hd.changed.connect(self.update_steps)
+        self.hd.changed.connect(lambda: QTimer.singleShot(0, self.adjustSize))
         review = page("4  Finish", "Review your setup")
         self.summary = note(review)
         self.summary.setStyleSheet("font-size:15px; color:white")
@@ -228,13 +234,15 @@ class Launcher(QWidget):
         self.back.setVisible(index > 0)
         finish = "Install to Applications" if self.install_needed else "Save settings"
         self.next.setText("Install engine…" if install else finish if index == 3 else "Continue")
-        self.next.setEnabled(valid and (index == 0 or ready or install))
+        self.hd.setVisible(not self.legacy_hd)
+        self.next.setEnabled(valid and (index == 0 or ready or install) and (index < 2 or self.hd_ready))
         for i, tab in enumerate(self.tabs):
             tab.setChecked(index == i)
-            tab.setEnabled(i == 0 or (i <= self.unlocked and valid and (i == 1 or ready)))
+            tab.setEnabled(i == 0 or (i <= self.unlocked and valid and (i == 1 or ready)) and (i < 3 or self.hd_ready))
         if index == 3:
             steam = "Steam enabled" if self.steam.isChecked() else "Local play"
-            self.summary.setText(f"Game files    {self.files.currentText()}\n\nEngine    {self.engines.currentText()}\n\n{steam}")
+            graphics = "HD textures" if self.use_hd or self.legacy_hd else "Original textures"
+            self.summary.setText(f"Game files    {self.files.currentText()}\n\nEngine    {self.engines.currentText()}\n\n{graphics}    ·    {steam}")
 
     @property
     def is_fork(self):
@@ -271,11 +279,27 @@ class Launcher(QWidget):
             self.engines.setCurrentIndex(max(0, self.engines.findData(current)))
         self.engines.blockSignals(False)
 
+    @property
+    def legacy_hd(self):
+        return bool(self.engine and self.engine.name == "RBDoom3BFG HD Engine.app")
+
+    @property
+    def use_hd(self):
+        return not self.legacy_hd and self.hd.check.isChecked()
+
+    @property
+    def hd_ready(self):
+        return not self.use_hd or self.hd.folder is not None
+
     def go(self, index):
         if index > 0 and not self.valid_files():
             index = 0
         elif index > 1 and not self.engine_ready():
             index = 1
+        if index >= 2:
+            self.hd.refresh()
+            if not self.hd_ready:
+                index = 2
         if index == 0:
             self.refresh(self.files.currentData() or self.saved)
         elif index == 1:
@@ -308,6 +332,10 @@ class Launcher(QWidget):
         elif index > 0 and not self.engine_ready():
             self.go(1)
         elif index == 3:
+            self.hd.refresh()
+            if not self.hd_ready:
+                self.go(2)
+                return
             if self.install_needed:
                 dialog = Setup(self, "launcher", "Installing DOOM 3 BFG…")
                 success = dialog.run()
@@ -457,13 +485,19 @@ class Launcher(QWidget):
             self.go(0)
             self.problem("Select a complete DOOM 3 BFG Edition installation under Game files.")
             return
+        self.hd.refresh()
+        if not self.hd_ready:
+            self.go(2)
+            self.show()
+            return
         root = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation))
         try:
             language = self.files.currentData(Qt.ItemDataRole.UserRole + 1)
             profiles = root / ("ForkProfiles" if self.is_fork else "Profiles")
             profile = prepare_profile(Path(data), profiles,
-                                      self.engine.name == "RBDoom3BFG HD Engine.app",
-                                      language or "English", isolated=self.is_fork)
+                                      self.legacy_hd,
+                                      language or "English", isolated=self.is_fork,
+                                      visuals=self.hd.folder if self.use_hd else None)
         except OSError as exc:
             self.problem(f"Could not prepare the game folder. {exc}")
             return
@@ -487,6 +521,15 @@ class Launcher(QWidget):
             env.insert("ALSOFT_CONF", str(runtime / "alsoft.conf"))
             args = ["+set", "fs_basepath", str(runtime), "+set", "fs_game", "mod_D3HDP_Lite",
                     "+set", "g_aimReticleOnZoom", "1"]
+        if self.use_hd:
+            try:
+                runtime = hd_pack.runtime(profile, self.engine)
+            except OSError as exc:
+                self.go(2)
+                self.problem(f"Could not prepare HD textures. {exc}")
+                return
+            args = ["+set", "fs_basepath", str(runtime), "+set", "fs_game", hd_pack.MOD,
+                    "+set", "com_productionMode", "0"]
         args += ["+set", "fs_savepath", str(profile)]
         if language:
             args += ["+set", "sys_lang", language.lower()]
@@ -512,6 +555,8 @@ class Launcher(QWidget):
         self.settings.setValue("base", self.files.currentData())
         self.settings.setValue("engine", str(self.engine))
         self.settings.setValue("engineKind", "fork" if self.is_fork else "installed")
+        self.settings.setValue("hdEnabled", self.use_hd)
+        self.settings.setValue("hdFolder", self.hd.path)
         self.settings.setValue("steam", self.steam.isChecked())
         self.settings.setValue("steamExplicit", self.steam.isEnabled() and
                                self.files.currentData() in self.steam_choices)

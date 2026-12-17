@@ -235,3 +235,71 @@ class WizardTests(unittest.TestCase):
             self.assertFalse(w.steam.isChecked())
         w.go(2)
         self.assertTrue(w.steam.isChecked())
+
+    def test_hd_archive_restore_and_disable(self):
+        from zipfile import ZipFile
+        archive = self.base.parent / "sample.zip"
+        with ZipFile(archive, "w") as z:
+            for path in ("textures/a/b.tga", "models/a.md5mesh", "materials/a.mtr"):
+                z.writestr("mod_D3HDP_Lite/" + path, b"data")
+        w = Launcher()
+        w.go(1)
+        w.go(2)
+        self.assertFalse(w.use_hd)
+        w.hd.check.click()
+        self.assertFalse(w.next.isEnabled())
+        with patch("hd_ui.QFileDialog.getOpenFileName", return_value=(str(archive), "")), \
+                patch("hd_ui.QStandardPaths.writableLocation", return_value=str(self.base.parent)), \
+                patch("hd_ui.QMessageBox.warning", side_effect=AssertionError("Unexpected warning")):
+            w.hd.unpack()
+        self.assertTrue(w.next.isEnabled())
+        w.next.click()
+        self.assertIn("HD textures", w.summary.text())
+        w.save_settings()
+        restored = Launcher()
+        restored.go(1)
+        restored.go(2)
+        self.assertTrue(restored.use_hd)
+        self.assertEqual(restored.hd.folder, w.hd.folder)
+        (w.hd.folder / "materials/a.mtr").unlink()
+        restored.next.click()
+        self.assertEqual(restored.stack.currentIndex(), 2)
+        self.assertFalse(restored.next.isEnabled())
+        restored.hd.check.click()
+        self.assertTrue(restored.next.isEnabled())
+        restored.save_settings()
+        self.assertFalse(Launcher().use_hd)
+
+    def test_hd_sources_and_direct_launch(self):
+        import hd_pack
+        from PySide6.QtWidgets import QPushButton
+        self.provider()
+        mod = self.base.parent / hd_pack.MOD
+        for name in ("textures/a/b.jpg", "materials/a.mtr", "models/a.md5mesh"):
+            path = mod / name
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"fixture")
+        with patch("hd_ui.SUPPORT", self.base.parent):
+            w = Launcher()
+            w.go(1)
+            w.go(2)
+            w.hd.check.click()
+            with patch("hd_ui.QDesktopServices.openUrl", return_value=True) as browser:
+                for button in w.hd.findChildren(QPushButton):
+                    if "↗" in button.text():
+                        button.click()
+                self.assertEqual([call.args[0].toString() for call in browser.call_args_list],
+                                 [hd_pack.NEXUS, hd_pack.MODDB])
+            w.hd.local.click()
+            self.assertEqual(w.hd.folder, mod)
+            w.save_settings()
+        with patch("launcher.QStandardPaths.writableLocation", return_value=str(self.base.parent)):
+            direct = Launcher()
+            with patch.object(direct.process, "start") as start:
+                direct.begin()
+                args = start.call_args.args[1]
+                self.assertEqual(args[args.index("fs_game") + 1], hd_pack.MOD)
+                self.assertEqual(Path(args[args.index("fs_basepath") + 1]).name, "HD Runtime")
+                direct.hd.check.click()
+                direct.launch()
+                self.assertNotIn("fs_game", start.call_args.args[1])

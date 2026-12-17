@@ -7,6 +7,8 @@ import re
 import shutil
 import sys
 
+import hd_pack
+
 SUPPORT = Path.home() / "Library/Application Support/RBDOOM-3-BFG"
 REQUIRED = ("_common.resources", "_ordered.resources", "_sound_pc.resources",
             "maps/mars_city1.resources")
@@ -143,9 +145,9 @@ def candidates(engine, saved="", roots=None):
     return result
 
 
-def prepare_profile(base, profiles, hd=False, language="English", *, isolated=False):
+def prepare_profile(base, profiles, hd=False, language="English", *, isolated=False, visuals=None):
     """Keep saves outside store directories. Never copy or link a retail savegame."""
-    if not isolated and sys.platform == "darwin" and base == (SUPPORT / "base").resolve():
+    if not visuals and not isolated and sys.platform == "darwin" and base == (SUPPORT / "base").resolve():
         return SUPPORT
     key = hashlib.sha256(os.fsencode(base)).hexdigest()[:16]
     if base.parent.name == "depot_208202":
@@ -153,6 +155,8 @@ def prepare_profile(base, profiles, hd=False, language="English", *, isolated=Fa
             raise FileNotFoundError(f"Missing {language} game files")
         if language != "English":
             key += "-" + language.lower()
+    if visuals:
+        key += "-hd-" + hashlib.sha256(os.fsencode(visuals)).hexdigest()[:16]
     profile = profiles / key
     target = profile / "base"
     target.mkdir(parents=True, exist_ok=True)
@@ -197,7 +201,13 @@ def prepare_profile(base, profiles, hd=False, language="English", *, isolated=Fa
         audio = f"_sound_pc_{code}.resources"
         mount(localized / audio, target / audio)
         mount(localized / "strings", target / "strings")
-    if hd:
+    if visuals:
+        local = profile / hd_pack.MOD
+        local.mkdir(exist_ok=True)
+        for name in hd_pack.LAYERS:
+            if (visuals / name).is_dir():
+                mount(visuals / name, local / name)
+    elif hd:
         mod = SUPPORT / "mod_D3HDP_Lite"
         local = profile / mod.name
         local.mkdir(exist_ok=True)
