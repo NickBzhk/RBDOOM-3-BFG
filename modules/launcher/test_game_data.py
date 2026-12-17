@@ -84,3 +84,22 @@ class GameDataTests(unittest.TestCase):
         self.assertEqual(len(list(profiles.iterdir())), 2)
         with self.assertRaises(FileNotFoundError):
             prepare_profile(base, profiles, language="English")
+
+    def test_steam_retains_completed_download_journal(self):
+        downloads = self.root / "app_208200"
+        base = self.game(downloads / "depot_208202")
+        language = downloads / "depot_208203/base"
+        (language / "strings").mkdir(parents=True)
+        (language / "strings/english.lang").write_bytes(b"test")
+        (language / "_sound_pc_en.resources").write_bytes(b"test")
+        header = b"MO42" + bytes(20)
+        end = bytes(20) + bytes([255] * 4)
+        record = bytes(20) + bytes([4, 1, 0, 0])
+        for depot in (208202, 208203):
+            journal = downloads / f"state_208200_{depot}.patch"
+            journal.write_bytes(header + record)
+            self.assertIsNone(retail_base(base))
+            journal.write_bytes(header + bytes(24) + end)
+            self.assertIsNone(retail_base(base))
+            journal.write_bytes(header + record + end)
+            self.assertEqual(retail_base(base), base)

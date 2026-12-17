@@ -61,13 +61,39 @@ class WizardTests(unittest.TestCase):
         w.go(0)
         self.scan.return_value = []
         w.next.click()
-        self.assertFalse(w.next.isEnabled())
+        self.assertEqual(w.next.isEnabled(), sys.platform == "darwin")
         self.scan.return_value = [self.engine]
         w.go(1)
         self.client.side_effect = RuntimeError()
         w.next.click()
         self.assertFalse(w.steam.isEnabled())
         self.assertTrue(w.next.isEnabled())
+
+    def test_mac_without_an_installed_engine(self):
+        self.scan.return_value = []
+        with patch("launcher.sys.platform", "darwin"):
+            wizard = Launcher()
+            wizard.next.click()
+            self.assertTrue(wizard.next.isEnabled())
+            self.assertEqual(wizard.next.text(), "Install engine…")
+            with patch.object(wizard, "setup") as install:
+                wizard.next.click()
+                install.assert_called_once_with("engine")
+            self.assertEqual(wizard.stack.currentIndex(), 1)
+
+    def test_setup_bundle_reopens_with_saved_choices(self):
+        wizard = Launcher()
+        wizard.go(1)
+        wizard.save_settings()
+        with patch("launcher.BUNDLE", Path("RBDOOM Setup.app")), patch.object(Launcher, "launch") as launch:
+            setup = Launcher()
+            setup.begin()
+            self.assertTrue(setup.isVisible())
+            self.assertEqual(setup.files.currentData(), str(self.base))
+            setup.next.click()
+            self.assertEqual(setup.engine, self.engine)
+            launch.assert_not_called()
+            setup.hide()
 
     def test_direct_start_and_setup_override(self):
         w = Launcher()

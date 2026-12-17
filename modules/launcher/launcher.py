@@ -106,11 +106,10 @@ class Launcher(QWidget):
             return box
 
         files = page("1  Files", "Find your game files")
-        note(files, "Select a detected copy or browse to DOOM 3 BFG Edition or its base folder. You need the files from a purchased copy.")
+        note(files, "Select a copy or browse to DOOM 3 BFG Edition or its base folder.")
         self.files = picker(files, self.browse)
         self.files.setPlaceholderText("Choose game files")
         self.path = note(files)
-        note(files, "Look for _common.resources and maps/mars_city1.resources inside base.")
         actions = QHBoxLayout()
         scan = QPushButton("Search again")
         scan.clicked.connect(lambda: self.refresh(self.files.currentData()))
@@ -122,7 +121,7 @@ class Launcher(QWidget):
         files.addLayout(actions)
 
         engine = page("2  Engine", "Choose the game engine")
-        note(engine, "The engine runs the game using the files you chose. Select RBDoom3BFG for standard play, or browse to another compatible engine.")
+        self.engine_hint = note(engine)
         self.engines = picker(engine, self.choose)
         self.engines.setPlaceholderText("Choose an engine")
         if self.custom and valid_engine(Path(self.custom)):
@@ -139,18 +138,15 @@ class Launcher(QWidget):
             engine.addWidget(self.engine_install)
 
         options = page("3  Options", "Launch options")
-        note(options, "Everything here is optional. You can change these settings later.")
         self.steam = QCheckBox("Use Steam features")
         self.steam.setChecked(self.settings.value("steam", False, bool))
         options.addWidget(self.steam)
-        note(options, "Sign in to Steam for playtime, in-game status and supported overlays. Leave this off to play locally.")
+        note(options, "Track playtime and show your in-game status. Leave unchecked to play locally.")
         self.steam_status = note(options)
-        key = "Option" if sys.platform == "darwin" else "Alt"
-        note(options, f"After setup, the game opens directly. Hold {key} when opening the game to change these settings.")
         review = page("4  Finish", "Review your setup")
         self.summary = note(review)
         self.summary.setStyleSheet("font-size:15px; color:white")
-        note(review, "Install DOOM 3 BFG in Applications to launch the game directly. Keep the selected game files and engine in place." if self.install_needed else "Save these settings to start the game directly next time.")
+        note(review, "Open DOOM 3 BFG from Applications to play. Keep the game files and engine in place." if self.install_needed else "Save these settings to start the game directly next time.")
         footer = QHBoxLayout()
         self.back = QPushButton("Back")
         self.back.clicked.connect(lambda: self.go(self.stack.currentIndex() - 1))
@@ -196,12 +192,18 @@ class Launcher(QWidget):
         index = self.stack.currentIndex()
         valid = self.valid_files()
         ready = valid_engine(self.engine)
-        self.engine_path.setText(str(self.engine) if ready else "No working engine selected. Choose an installed executable.")
+        self.engines.setToolTip(str(self.engine or ""))
+        install = index == 1 and sys.platform == "darwin" and not ready
+        self.engine_hint.setText("Install RBDoom3BFG from Mac Source Ports or browse to an existing copy."
+                                 if install else "Choose RBDoom3BFG for the original game.")
+        self.engine_path.setText(f"Found in {self.engine.parent.name}" if ready else "No engine found.")
+        if sys.platform == "darwin":
+            self.engine_install.setVisible(ready and self.engines.findText("RBDoom3BFG.app") < 0)
         self.stage.setText(f"RBDOOM    /    STEP {index + 1} OF 4")
         self.back.setVisible(index > 0)
         finish = "Install to Applications" if self.install_needed else "Save settings"
-        self.next.setText(finish if index == 3 else "Continue")
-        self.next.setEnabled(valid if index == 0 else ready and valid)
+        self.next.setText("Install engine…" if install else finish if index == 3 else "Continue")
+        self.next.setEnabled(valid and (index == 0 or ready or install))
         for i, tab in enumerate(self.tabs):
             tab.setChecked(index == i)
             tab.setEnabled(i == 0 or (i <= self.unlocked and valid and (i == 1 or ready)))
@@ -224,8 +226,6 @@ class Launcher(QWidget):
         if self.engines.count():
             self.engines.setCurrentIndex(0)
         self.engines.blockSignals(False)
-        if sys.platform == "darwin":
-            self.engine_install.setVisible(self.engines.findText("RBDoom3BFG.app") < 0)
 
     def go(self, index):
         if index > 0 and not self.valid_files():
@@ -239,21 +239,27 @@ class Launcher(QWidget):
         elif index == 2:
             try:
                 client_files()
-                self.steam_status.setText("Steam libraries found. Your license is checked when you play.")
+                self.steam_status.setText("Steam detected.")
                 self.steam.setEnabled(True)
             except (RuntimeError, OSError):
-                self.steam_status.setText("Steam libraries unavailable. You can continue with local play.")
+                self.steam_status.setText("Steam unavailable. Continue to play locally.")
                 self.steam.setChecked(False)
                 self.steam.setEnabled(False)
         self.unlocked = max(self.unlocked, index)
         self.stack.setCurrentIndex(index)
         self.update_steps()
+        if index < 3 and self.next.isEnabled():
+            self.next.setFocus()
+        elif index == 3:
+            self.back.setFocus()
 
     def advance(self):
         index = self.stack.currentIndex()
         if not self.valid_files():
             self.go(0)
             self.show_path()
+        elif index == 1 and sys.platform == "darwin" and not valid_engine(self.engine):
+            self.setup("engine")
         elif index > 0 and not valid_engine(self.engine):
             self.go(1)
         elif index == 3:
@@ -267,7 +273,7 @@ class Launcher(QWidget):
             if self.settings.status() != QSettings.Status.NoError:
                 self.problem("Could not save your settings. Check folder permissions and try again.")
                 return
-            message = ("Open DOOM 3 BFG in Applications to play. Hold Option at launch to return to setup."
+            message = ("Open DOOM 3 BFG in Applications to play. Run RBDOOM Setup again to change settings."
                        if BUNDLE else "Open the app again to play.")
             QMessageBox.information(self, "Setup complete", message)
             self.close()
@@ -283,7 +289,13 @@ class Launcher(QWidget):
         language = self.files.currentData(Qt.ItemDataRole.UserRole + 1)
         if language:
             self.language = language
-        self.path.setText(self.files.currentData() if self.valid_files() else "Game files missing. Browse to your copy or search again.")
+        self.files.setToolTip(self.files.currentData() or "")
+        if self.valid_files():
+            self.path.setText("Game files found." if language else f"Found in {self.files.currentData()}")
+        elif self.files.count():
+            self.path.setText("Previous folder unavailable. Select another copy.")
+        else:
+            self.path.setText("Look for _common.resources and maps/mars_city1.resources inside base.")
         self.update_steps()
 
     def refresh(self, selected):
@@ -300,7 +312,7 @@ class Launcher(QWidget):
                 self.files.setItemData(index, str(base), Qt.ItemDataRole.ToolTipRole)
         if self.files.count():
             self.files.setCurrentIndex(self.files.findData(selected) if selected else 0)
-        self.files.setPlaceholderText("Select a detected copy" if self.files.count() else "No game files found")
+        self.files.setPlaceholderText("Select a copy" if self.files.count() else "No game files found")
         self.files.blockSignals(False)
         self.show_path()
 
@@ -328,6 +340,7 @@ class Launcher(QWidget):
         if guide.exec() and guide.base:
             self.language = guide.language.currentText()
             self.refresh(str(guide.base))
+            self.next.setFocus()
         guide.deleteLater()
 
     def setup(self, task):

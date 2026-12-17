@@ -29,12 +29,20 @@ def depot_roots(root):
 
 
 def depot_state(root, language="English"):
-    # Steam creates a patch file for each in-progress console download.
+    # Steam on Mac retains MO42 journals even after a successful download.
+    # Accept the observed completed records only. This is a readiness hint,
+    # not integrity verification. Recheck on each scan while Steam writes.
     def ready(number, files):
-        if (root / f"state_208200_{number}.patch").exists():
-            return False
         base = root / f"depot_{number}/base"
+        journal = root / f"state_208200_{number}.patch"
         try:
+            if journal.exists():
+                with journal.open("rb") as stream:
+                    data = stream.read(1024 * 1024)
+                if (len(data) < 72 or len(data) % 24 or data[:4] != b"MO42"
+                        or data[-24:] != bytes(20) + b"\xff" * 4
+                        or any(state != 4 for state in data[44:-24:24])):
+                    return False
             return all((base / name).is_file() and (base / name).stat().st_size > 0 for name in files)
         except OSError:
             return False

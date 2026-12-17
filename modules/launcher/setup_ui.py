@@ -102,7 +102,7 @@ class ConsoleGuide(QDialog):
         launch = QPushButton("Open Steam Console")
         launch.clicked.connect(self.open_console)
         layout.addWidget(launch)
-        note("Allow 8 GiB. For each download below, copy the command, paste it in Steam Console and press Return.")
+        note("Allow 8 GiB. Paste each command in Steam Console and press Return.")
         step(2, "Download the game files")
         self.game_button = QPushButton()
         self.game_button.clicked.connect(lambda: self.copy(208202))
@@ -116,13 +116,14 @@ class ConsoleGuide(QDialog):
         self.audio_button = QPushButton()
         self.audio_button.clicked.connect(lambda: self.copy(self.language_depot()))
         layout.addWidget(self.audio_button)
-        self.feedback = note("Download the selected audio and text. Each language uses a separate save profile.")
+        self.feedback = note("Each language has its own saves.")
         self.reset_timer = QTimer(self)
         self.reset_timer.setSingleShot(True)
         self.reset_timer.timeout.connect(self.reset_buttons)
         self.reset_buttons()
         self.bar = QProgressBar()
         self.count = note("Waiting for both packages…")
+        self.bar.setTextVisible(False)
         self.bar.setRange(0, 2)
         self.bar.setFormat("%v of 2 packages found")
         layout.addWidget(self.bar)
@@ -145,7 +146,7 @@ class ConsoleGuide(QDialog):
     def language_changed(self):
         self.reset_timer.stop()
         self.reset_buttons()
-        self.feedback.setText("Copy the language command above to download the selected audio and text.")
+        self.feedback.setText("Each language has its own saves.")
         self.check()
 
     def copy(self, depot):
@@ -166,17 +167,24 @@ class ConsoleGuide(QDialog):
         self.close_button.setText("Close")
         if not self.timer.isActive():
             self.timer.start(2500)
-        count = 0
+        best = (False, False)
         for steam in steam_roots():
             for root in depot_roots(steam):
                 state = depot_state(root, self.language.currentText())
-                count = max(count, sum(state))
+                if sum(state) > sum(best):
+                    best = state
                 if all(state):
                     self.base = root / "depot_208202/base"
                     self.close_button.setText("Use Steam files")
                     self.timer.stop()
-                    self.count.setText("Both packages found. Confirm completion in Steam.")
+                    self.count.setText("Game and language files found.")
+                    self.close_button.setDefault(True)
                     self.bar.setValue(2)
                     return
-        self.count.setText(f"{count} of 2 packages found")
-        self.bar.setValue(count)
+        if best[0]:
+            self.count.setText(f"Game found. Download {self.language.currentText()} in step 3.")
+        elif best[1]:
+            self.count.setText("Language found. Download the game in step 2.")
+        else:
+            self.count.setText("Waiting for both downloads…")
+        self.bar.setValue(sum(best))

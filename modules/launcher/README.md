@@ -7,11 +7,11 @@ Optional Qt 6 desktop launcher for an existing RBDOOM installation. It runs as a
 Quit any previous launcher. Double-click **Install RBDOOM.command** in the extracted repository. Terminal shows build output while uv prepares Python 3.11 and builds **RBDOOM Setup.app**. To rebuild, move the previous setup app out of the source folder first.
 
 1. **Files** searches Steam libraries and local data folders. Select a detected copy or use **Browse…** to pick DOOM 3 BFG Edition or its **base** subfolder. Look for `_common.resources`, `_ordered.resources`, `_sound_pc.resources` and `maps/mars_city1.resources`. Setup checks these files without verifying every asset. Use **Get files from Steam** if you need a copy.
-2. **Engine** scans for compatible executables. Choose **RBDoom3BFG.app** for standard play. If missing, **Install engine** fetches the signed Mac Source Ports build. Allow space for a 1.5 GB disk image and the installed engine. You can also select a trusted compatible executable manually.
+2. **Engine** scans for compatible executables. Choose **RBDoom3BFG.app** for standard play. On a Mac without an engine, click **Install engine…** and confirm the download from Mac Source Ports. Setup verifies the signature and selects the installed app. Allow space for a 1.5 GB disk image and the installed engine. You can also select a trusted compatible executable manually.
 3. **Options** checks for Steam libraries locally. Steam features are optional. Account and license checks happen only at game launch when enabled.
 4. **Finish** shows the selected files, engine and Steam preference. Return to earlier steps to make changes. **Install to Applications** copies the launch app to Applications or your personal Applications folder and saves your settings. Keep the original engine and game data in place. External folders have separate save profiles. Moving a game folder changes its profile key.
 
-Open **DOOM 3 BFG** in Applications to play directly. Hold **Option** while opening it to change settings. Missing files or a missing engine reopen setup. The original **RBDOOM Setup.app** always opens setup.
+Open **DOOM 3 BFG** in Applications to play directly. Run **RBDOOM Setup.app** again to change settings. Missing files or a missing engine reopen setup.
 
 ### Getting files from Steam
 
@@ -35,14 +35,14 @@ Packaging replaces the generated bundle in `build/dist`. On macOS open the .app.
 ## Controls
 
 - Select an installed RBDoom3BFG executable if automatic discovery does not find it. Select game files separately. The launcher searches Steam libraries and the engine directory.
-- Hold **Alt** (Mac **Option**) while opening the installed game to return to setup. The command-line option `--settings` also restores it.
+- Run **Install RBDOOM.command** again if you removed **RBDOOM Setup.app**. From the command line, use `--settings`.
 - If Steam is unavailable, turn off Steam features and play locally.
 
 ## Compatibility
 
 | Target | Discovery and optional integration | Verification |
 | --- | --- | --- |
-| macOS | Finds the standard engine in Applications and the optional HD installation in Application Support. The HD preset retains the mod, audio config and zoom reticle. Uses Valve-signed libraries in the local Steam client and requests its overlay for the engine. | Apple Silicon development build |
+| macOS | Finds the standard engine in Applications and the optional HD installation in Application Support. The HD preset retains the mod, audio config and zoom reticle. Uses Valve-signed libraries in the local Steam client and requests its overlay for the engine. | Apple Silicon, English Steam data, standard engine already installed, direct local launch. Missing-engine UI tested with simulated discovery. |
 | Windows | Looks beside the launcher or on PATH. For Steam set RBDOOM_STEAM_API to the absolute path of a trusted compatible steam_api64.dll. | Requires native verification |
 | Linux | Looks beside the launcher or on PATH. For Steam set RBDOOM_STEAM_API to the absolute path of a trusted compatible libsteam_api.so. | Requires native verification |
 
