@@ -133,6 +133,17 @@ class WizardTests(unittest.TestCase):
         self.runtime.return_value = (self.engine, self.base)
         return app
 
+    def test_achievement_hint_follows_engine_choice(self):
+        self.provider()
+        w = Launcher()
+        w.go(1)
+        w.go(2)
+        self.assertIn("achievements", w.steam_status.text())
+        w.go(1)
+        w.engines.setCurrentIndex(1)
+        w.go(2)
+        self.assertNotIn("achievements", w.steam_status.text())
+
     def test_default_fork_and_original_persistence(self):
         provider = self.provider()
         w = Launcher()

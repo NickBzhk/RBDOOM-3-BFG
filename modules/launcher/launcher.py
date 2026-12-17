@@ -330,7 +330,10 @@ class Launcher(QWidget):
         elif index in (2, 3):
             try:
                 client_files()
-                self.steam_status.setText("Track playtime and show your in-game status.")
+                self.steam_status.setText(
+                    "Unlock achievements, track playtime and show your in-game status."
+                    if self.is_fork else "Track playtime and show your in-game status."
+                )
                 self.steam.setEnabled(True)
                 self.apply_steam_choice()
             except (RuntimeError, OSError):

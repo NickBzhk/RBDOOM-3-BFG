@@ -11,7 +11,7 @@ Our main focus is **optimizing DOOM 3 BFG Edition for macOS, especially Apple Si
 - **Native Apple Silicon build.** Setup includes our arm64 executable and matching shaders. It uses Vulkan through MoltenVK and shares libraries and resources with Mac Source Ports. You can switch back to the original engine in Setup.
 - **Guided installation.** Setup finds game files in Steam libraries, helps you download missing files through Steam, or lets you choose a local copy.
 - **Optional HD textures.** Use an existing D3HDP BFG Lite pack or import a ZIP from the author.
-- **Optional Steam integration.** Track playtime, show your in-game status and use the Steam Overlay when launching from Applications.
+- **Optional Steam integration.** Unlock Steam achievements as you play with **RBDOOM Fork**. Both engines support playtime tracking, in-game status and the Steam Overlay.
 
 ## macOS quick start
 
@@ -419,9 +419,7 @@ http://store.steampowered.com/app/208200/
 
 
 ## Steam
-The Doom 3 BFG Edition GPL Source Code release does not include functionality for integrating with 
-Steam.  This includes roaming profiles, achievements, leaderboards, matchmaking, the overlay, or
-any other Steam features.
+The original GPL release shipped without Steam integration. This fork adds it through [Setup](modules/launcher/README.md). To unlock [Steam achievements](modules/achievements/README.md), select **RBDOOM Fork**, enable **Use Steam features** and launch the installed game while signed in to Steam with a DOOM 3 license.
 
 ## Bink Video playback
 The RBDOOM-3-BFG Edition GPL Source Code release includes functionality for rendering Bink Videos through FFmpeg or libbinkdec.
