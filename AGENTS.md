@@ -26,6 +26,14 @@ Read this shared guide first. If `AGENTS.local.md` exists beside it, read that f
 - Isolate platform dependencies. Assess shared changes on Windows, Linux and macOS. Preserve native Apple Silicon support and the Vulkan/MoltenVK path. Report which configurations actually ran.
 - Keep gameplay mods, custom balance, New Game+ and profiles separate from engine improvements. Document compatibility and migration before changing the save format.
 
+## Engine and resource composition
+
+- Launch one engine per session. Build the fork executable from this checkout. Keep the original engine available for comparison and fallback. Make the selected engine explicit and report missing dependencies before launch.
+- Treat installed applications as read-only. On macOS, leave the signed Mac Source Ports bundle intact. Run our executable separately, point `fs_basepath` at its compatible resource root (the parent of `base`), and use an isolated `fs_savepath` for the selected retail installation and profile. Mount purchased data locally. Vanilla must run without HD assets, mods or inherited saves.
+- Reuse compatible resources by reference. Keep optional asset overrides in a separate layer, use `fs_game` when appropriate and test actual lookup precedence for loose files and archives. Keep engine changes in optional source modules with minimal upstream hooks. Changing compiled behavior requires rebuilding the executable.
+- Version executable, libraries, shaders and data independently. Check architecture, runtime library paths, signing and shader compatibility for each supported combination. Update only changed components when compatible. Supply matching shaders or libraries when required. Never assume an executable alone works across engine revisions.
+- Verify the fork with a clean profile, record the executable and resource origins, and test a campaign map separately from menu startup. Keep local builds and downloaded dependencies out of source commits unless explicitly selected for distribution.
+
 ## Steam and game data
 
 - Build the launcher independently. Missing Steam, an unavailable license or an incompatible library must leave local play available. Explain failures and never collect passwords, authentication codes or tokens. Validate local assets independently from account entitlement.
