@@ -3,37 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 root=$PWD
-apps=/Applications
-[[ -w "$apps" ]] || apps="$HOME/Applications"
-dest="$apps/RBDOOM Launcher.app"
-if [[ ${1:-} != --check ]]; then
-  echo "RBDOOM Setup • macOS"
-  echo "Build the launcher and install the Mac Source Ports engine if missing."
-  read -r -p "Install the launcher in $apps? [Y/n] " answer
-  case "$answer" in n|N|no|No) dest="$root/RBDOOM Launcher.app" ;; esac
-  if [[ -e "$dest" || -L "$dest" ]]; then
-    if [[ -L "$dest" || $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$dest/Contents/Info.plist") != io.github.nickbzhk.rbdoom-launcher ]]; then
-      echo "Another app already exists at $dest. Move it first."
-      exit 1
-    fi
-    if pgrep -x 'RBDOOM Launcher' >/dev/null; then
-      echo "Quit RBDOOM Launcher before updating."
-      exit 1
-    fi
-  fi
-fi
 work=$(mktemp -d)
-mounted=no
-cleanup() {
-  if [[ -d "$work/previous.app" && ! -d "$dest" ]]; then
-    mv "$work/previous.app" "$dest" || { echo "Previous launcher retained in $work"; return 1; }
-  fi
-  if [[ "$mounted" == yes ]]; then
-    hdiutil detach "$work/image" || return 1
-  fi
-  rm -r "$work"
-}
-trap cleanup EXIT
+trap 'rm -r "$work"' EXIT
 echo "Preparing the launcher…"
 uv=$(command -v uv || true)
 if [[ -z "$uv" && -x "$HOME/.local/bin/uv" ]]; then uv="$HOME/.local/bin/uv"; fi
@@ -57,32 +28,10 @@ bundle="$work/build/dist/RBDOOM Launcher.app"
 codesign --verify "$bundle"
 if [[ ${1:-} == --check ]]; then echo "Launcher build verified."; exit 0; fi
 
-mkdir -p "$apps"
-if [[ ! -d /Applications/RBDoom3BFG.app && ! -d "$HOME/Applications/RBDoom3BFG.app" ]]; then
-  echo "Downloading RBDoom3BFG from Mac Source Ports…"
-  curl -fL --retry 2 "https://github.com/MacSourcePorts/MSPBuildSystem/releases/download/RBDOOM-3-BFG_1.6.0-2025-05-16/RBDoom3BFG-1.6.0.dmg" -o "$work/engine.dmg"
-  mkdir "$work/image"
-  hdiutil attach -readonly -nobrowse -mountpoint "$work/image" "$work/engine.dmg"
-  mounted=yes
-  engine="$work/image/RBDoom3BFG.app"
-  codesign --verify -R='anchor apple generic and identifier "com.macsourceports.RBDoom3BFG" and certificate leaf[subject.OU] = "9UY8SFDNQ8"' "$engine"
-  ditto "$engine" "$work/RBDoom3BFG.app"
-  mv "$work/RBDoom3BFG.app" "$apps/"
-  hdiutil detach "$work/image"
-  mounted=no
-  unlink "$work/engine.dmg"
-fi
-if [[ -e "$dest" ]]; then mv "$dest" "$work/previous.app"; fi
-if ! mv "$bundle" "$dest"; then
-  if [[ -d "$work/previous.app" ]]; then mv "$work/previous.app" "$dest"; fi
+dest="$root/RBDOOM Launcher.app"
+if [[ -e "$dest" || -L "$dest" ]]; then
+  echo "Move the previous launcher out of this folder before rebuilding."
   exit 1
 fi
-echo "Installed $dest"
-cd "$root"
-cleanup
-trap - EXIT
-read -r -p "Download game files from Steam? Choose No to use existing files. [y/N] " answer
-case "$answer" in
-  y|Y|yes|Yes) /bin/bash "$root/Download DOOM 3.command" || echo "You can retry the download later." ;;
-esac
+mv "$bundle" "$dest"
 open "$dest" --args --settings

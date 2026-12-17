@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QHBoxLayout, 
                                QPushButton, QVBoxLayout, QWidget)
 
 from steam import Session
+from setup_ui import Setup, BUNDLE, SteamGuide
 from game_data import candidates, prepare_profile, retail_base
 
 
@@ -83,7 +84,24 @@ class Launcher(QWidget):
         layout.addWidget(hint)
         scan = QPushButton("Search again")
         scan.clicked.connect(lambda: self.refresh(self.files.currentData()))
-        layout.addWidget(scan)
+        actions = QHBoxLayout()
+        actions.addWidget(scan)
+        if sys.platform == "darwin":
+            download = QPushButton("Get files from Steam…")
+            download.clicked.connect(self.steam_guide)
+            actions.addWidget(download)
+        layout.addLayout(actions)
+        if sys.platform == "darwin":
+            options = QHBoxLayout()
+            self.engine_install = QPushButton("Install engine…")
+            self.engine_install.clicked.connect(lambda: self.setup("engine"))
+            self.engine_install.setVisible(not any(path.name == "RBDoom3BFG.app" for path in installed()))
+            options.addWidget(self.engine_install)
+            self.app_install = QPushButton("Install to Applications…")
+            self.app_install.clicked.connect(lambda: self.setup("launcher"))
+            self.app_install.setVisible(bool(BUNDLE and BUNDLE.parent not in (Path("/Applications"), Path.home() / "Applications")))
+            options.addWidget(self.app_install)
+            layout.addLayout(options)
         self.files.currentIndexChanged.connect(self.show_path)
         self.engines.currentIndexChanged.connect(lambda: self.refresh(self.files.currentData()))
         self.refresh(self.saved)
@@ -148,6 +166,36 @@ class Launcher(QWidget):
             if self.engines.findData(name) < 0:
                 self.engines.addItem(Path(name).name, name)
             self.engines.setCurrentIndex(self.engines.findData(name))
+
+    def steam_guide(self):
+        guide = SteamGuide(self)
+        if guide.exec() and guide.base:
+            self.refresh(str(guide.base))
+        guide.deleteLater()
+
+    def setup(self, task):
+        prompts = {
+            "engine": ("Install engine", "Download and install RBDoom3BFG from Mac Source Ports in Applications? The disk image is about 1.5 GB."),
+            "launcher": ("Install to Applications", "Copy this launcher to Applications? This replaces any previous version of RBDOOM Launcher there."),
+        }
+        title, message = prompts[task]
+        if QMessageBox.question(self, title, message, QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            return
+        dialog = Setup(self, task, title)
+        success = dialog.run()
+        dialog.deleteLater()
+        if success and task == "engine":
+            for path in installed():
+                if path.name == "RBDoom3BFG.app":
+                    if self.engines.findData(str(path)) < 0:
+                        self.engines.addItem(path.name, str(path))
+                    self.engines.setCurrentIndex(self.engines.findData(str(path)))
+                    self.engine_install.hide()
+                    break
+        elif success:
+            self.app_install.hide()
+            QMessageBox.information(self, title, "RBDOOM Launcher is now available in Applications.")
+        self.adjustSize()
 
     def begin(self):
         override = QApplication.queryKeyboardModifiers() & Qt.KeyboardModifier.AltModifier

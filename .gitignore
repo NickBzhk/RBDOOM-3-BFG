@@ -47,3 +47,5 @@ neo/bin/
 
 # Optional checkout-specific agent instructions
 /AGENTS.local.md
+
+/RBDOOM Launcher.app/

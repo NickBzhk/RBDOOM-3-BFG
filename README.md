@@ -1,6 +1,6 @@
 ## macOS quick start
 
-Extract the entire fork and double-click **Install RBDOOM.command**. Choose whether to add the launcher to Applications. Use existing DOOM 3 BFG Edition files or opt into a Steam download and scan the QR code in Steam Mobile. No console commands are required. [Setup details and troubleshooting](modules/launcher/README.md)
+Extract the entire fork and double-click **Install RBDOOM.command** to build and open the launcher. Choose **Install to Applications** to keep a copy. Select an existing game folder or use **Get files from Steam** to follow the steps in the official Steam client. [Setup details and troubleshooting](modules/launcher/README.md)
 
 ```
     ____   ____   ____                           _____  ____   ______ ______

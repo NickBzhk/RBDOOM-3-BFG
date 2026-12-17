@@ -50,3 +50,20 @@ class GameDataTests(unittest.TestCase):
             self.assertEqual(retail_base(target), target)
             self.assertFalse((target / "savegame").exists())
             self.assertFalse((target / "D3BFGConfig.cfg").exists())
+
+    def test_split_steam_packages(self):
+        downloads = self.root / "steamapps/content/app_208200"
+        base = self.game(downloads / "depot_208202")
+        self.assertFalse(candidates(None, roots=[self.root]))
+        audio = downloads / "depot_208203/base"
+        (audio / "strings").mkdir(parents=True)
+        (audio / "strings/english.lang").write_bytes(b"text")
+        (audio / "_sound_pc_en.resources").write_bytes(b"audio")
+        pending = downloads / "state_208200_208202.patch"
+        pending.touch()
+        self.assertIsNone(retail_base(base))
+        pending.unlink()
+        self.assertEqual(candidates(None, roots=[self.root]), {base: "Steam"})
+        profile = prepare_profile(base, self.root / "profiles")
+        self.assertEqual((profile / "base/strings/english.lang").read_bytes(), b"text")
+        self.assertEqual((profile / "base/_sound_pc_en.resources").read_bytes(), b"audio")

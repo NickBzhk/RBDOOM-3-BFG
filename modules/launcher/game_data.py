@@ -13,9 +13,30 @@ REQUIRED = ("_common.resources", "_ordered.resources", "_sound_pc.resources",
 FOLDERS = ("DOOM 3 BFG Edition", "DOOM 3 BFG", "DOOM 3")
 
 
+def depot_roots(root):
+    for folder in (root, root / "Steam.AppBundle/Steam/Contents/MacOS"):
+        yield folder / "steamapps/content/app_208200"
+
+
+def depot_state(root):
+    # Steam creates a patch file for each in-progress console download.
+    def ready(number, files):
+        if (root / f"state_208200_{number}.patch").exists():
+            return False
+        base = root / f"depot_{number}/base"
+        try:
+            return all((base / name).is_file() and (base / name).stat().st_size > 0 for name in files)
+        except OSError:
+            return False
+
+    return (ready(208202, REQUIRED), ready(208203, ("_sound_pc_en.resources", "strings/english.lang")))
+
+
 def retail_base(folder):
     for base in (folder / "base", folder):
         try:
+            if base.parent.name == "depot_208202" and not all(depot_state(base.parent.parent)):
+                continue
             if (base.parent / ".downloading").exists():
                 continue
             if all((base / name).is_file() and (base / name).stat().st_size
@@ -56,6 +77,8 @@ def values(file, key):
 def steam_folders(roots):
     seen = set()
     for root in roots:
+        for downloads in depot_roots(root):
+            yield downloads / "depot_208202"
         libraries = [root]
         for path in values(root / "steamapps/libraryfolders.vdf", r"(?:path|\d+)"):
             if Path(path).is_absolute():
@@ -135,6 +158,10 @@ def prepare_profile(base, profiles, hd=False):
         if item.suffix.lower() in (".resources", ".crc") or item.name in (
                 "maps", "sound", "strings", "video", "wads", "classicmusic", "default.cfg"):
             mount(item, target / item.name)
+    if base.parent.name == "depot_208202":
+        english = base.parent.parent / "depot_208203/base"
+        mount(english / "_sound_pc_en.resources", target / "_sound_pc_en.resources")
+        mount(english / "strings", target / "strings")
     if hd:
         mod = SUPPORT / "mod_D3HDP_Lite"
         local = profile / mod.name
