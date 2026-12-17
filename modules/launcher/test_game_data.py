@@ -39,7 +39,9 @@ class GameDataTests(unittest.TestCase):
         two = self.game(other / "steamapps/common/Custom")
         (apps / "libraryfolders.vdf").write_text(f'"path" "{other}"')
         (other / "steamapps/appmanifest_208200.acf").write_text('"installdir" "Custom"')
-        self.assertEqual(list(candidates(None, str(two), [self.root])), [two, one])
+        found = candidates(None, str(two), [self.root])
+        self.assertEqual(list(found), [two, one])
+        self.assertEqual(found[two], "Steam")
 
     def test_profile(self):
         base = self.game(self.root / "Retail")

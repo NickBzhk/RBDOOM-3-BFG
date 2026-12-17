@@ -8,7 +8,7 @@ Quit any previous launcher. Double-click **Install RBDOOM.command** in the extra
 
 1. **Files** searches Steam libraries and local data folders. Select a detected copy or use **Browse…** to pick DOOM 3 BFG Edition or its **base** subfolder. Look for `_common.resources`, `_ordered.resources`, `_sound_pc.resources` and `maps/mars_city1.resources`. Setup checks these files without verifying every asset. Use **Get files from Steam** if you need a copy.
 2. **Engine** defaults to **RBDOOM Fork** on Apple Silicon. Choose **Original RBDOOM** for the Mac Source Ports executable. Both use Mac Source Ports resources. If missing, click **Install engine…** and confirm the download. Allow about 3.2 GB for the disk image and installation. Setup remembers your selection. Each engine has separate saves. See the [engine build notes](../engine/README.md).
-3. **Options** checks for Steam libraries locally. Steam features are optional. Account and license checks happen only at game launch when enabled.
+3. **Options** checks for Steam libraries locally. Steam features default to on for Steam copies and off for local copies. You can change this choice before finishing setup. Account and license checks happen only at game launch when enabled.
 4. **Finish** shows the selected files, engine and Steam preference. Return to earlier steps to make changes. **Install to Applications** copies the launch app to Applications or your personal Applications folder and saves your settings. Keep the original engine and game data in place. External folders have separate save profiles. Moving a game folder changes its profile key.
 
 Open **DOOM 3 BFG** in Applications to play directly. Run **RBDOOM Setup.app** again to change settings. Missing files or a missing engine reopen setup.

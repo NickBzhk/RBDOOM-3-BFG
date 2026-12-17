@@ -183,3 +183,55 @@ class WizardTests(unittest.TestCase):
             launch.assert_not_called()
             self.assertEqual(restored.stack.currentIndex(), 1)
             restored.hide()
+
+    def test_steam_default_follows_selected_folder(self):
+        from shutil import copytree
+        steam = copytree(self.base, self.base.parent / "Steam/base")
+        self.files.return_value = {self.base: "Local", steam: "Steam"}
+        w = Launcher()
+        self.assertFalse(w.steam.isChecked())
+        w.files.setCurrentIndex(1)
+        w.next.click()
+        w.next.click()
+        self.assertTrue(w.steam.isChecked())
+        w.go(0)
+        w.files.setCurrentIndex(0)
+        self.assertFalse(w.steam.isChecked())
+        w.files.setCurrentIndex(1)
+        w.go(2)
+        w.steam.click()
+        w.go(0)
+        w.go(2)
+        self.assertFalse(w.steam.isChecked())
+        w.save_settings()
+        reopened = Launcher()
+        reopened.go(1)
+        reopened.go(2)
+        self.assertFalse(reopened.steam.isChecked())
+
+    def test_split_steam_depot_and_unavailable_client(self):
+        with patch("launcher.available_languages", return_value=["English", "French"]):
+            w = Launcher()
+            w.files.setCurrentIndex(1)
+            w.next.click()
+            self.client.side_effect = RuntimeError()
+            w.next.click()
+            self.assertFalse(w.steam.isEnabled())
+            self.assertFalse(w.steam.isChecked())
+            self.client.side_effect = None
+            w.go(2)
+            self.assertTrue(w.steam.isChecked())
+
+    def test_legacy_direct_launch_preserves_local_play_until_setup(self):
+        self.files.return_value = {self.base: "Steam"}
+        self.settings.setValue("base", str(self.base))
+        self.settings.setValue("engine", str(self.engine))
+        self.settings.setValue("setupComplete", True)
+        self.settings.setValue("steam", False)
+        w = Launcher()
+        with patch.object(w, "launch") as launch:
+            w.begin()
+            launch.assert_called_once()
+            self.assertFalse(w.steam.isChecked())
+        w.go(2)
+        self.assertTrue(w.steam.isChecked())

@@ -126,7 +126,9 @@ def candidates(engine, saved="", roots=None):
     def add(path, source):
         base = retail_base(path)
         if base:
-            result.setdefault(base, source)
+            # A saved path keeps its position but must retain its Steam origin.
+            if source in ("Steam", "Steam download") or base not in result:
+                result[base] = source
 
     if saved:
         add(Path(saved), "Selected")

@@ -149,7 +149,10 @@ class Launcher(QWidget):
 
         options = page("3  Options", "Launch options")
         self.steam = QCheckBox("Use Steam features")
-        self.steam.setChecked(self.settings.value("steam", False, bool))
+        self.steam_choices = {}
+        if self.saved and self.settings.value("steamExplicit", False, bool):
+            self.steam_choices[self.saved] = self.settings.value("steam", False, bool)
+        self.steam.clicked.connect(self.remember_steam_choice)
         options.addWidget(self.steam)
         note(options, "Track playtime and show your in-game status. Leave unchecked to play locally.")
         self.steam_status = note(options)
@@ -277,11 +280,12 @@ class Launcher(QWidget):
             self.refresh(self.files.currentData() or self.saved)
         elif index == 1:
             self.scan_engines()
-        elif index == 2:
+        elif index in (2, 3):
             try:
                 client_files()
                 self.steam_status.setText("Steam detected.")
                 self.steam.setEnabled(True)
+                self.apply_steam_choice()
             except (RuntimeError, OSError):
                 self.steam_status.setText("Steam unavailable. Continue to play locally.")
                 self.steam.setChecked(False)
@@ -328,7 +332,16 @@ class Launcher(QWidget):
             return self.provider
         return Path(value) if value and value != "@original" else None
 
+    def remember_steam_choice(self, checked):
+        self.steam_choices[self.files.currentData()] = checked
+
+    def apply_steam_choice(self):
+        base = self.files.currentData()
+        default = bool(self.files.currentData(Qt.ItemDataRole.UserRole + 2))
+        self.steam.setChecked(self.steam_choices.get(base, default))
+
     def show_path(self):
+        self.apply_steam_choice()
         language = self.files.currentData(Qt.ItemDataRole.UserRole + 1)
         if language:
             self.language = language
@@ -352,6 +365,8 @@ class Launcher(QWidget):
                 self.files.addItem(name, str(base))
                 index = self.files.count() - 1
                 self.files.setItemData(index, language, Qt.ItemDataRole.UserRole + 1)
+                from_steam = bool(language) or source in ("Steam", "Steam download")
+                self.files.setItemData(index, from_steam, Qt.ItemDataRole.UserRole + 2)
                 self.files.setItemData(index, str(base), Qt.ItemDataRole.ToolTipRole)
         if self.files.count():
             self.files.setCurrentIndex(self.files.findData(selected) if selected else 0)
@@ -424,6 +439,8 @@ class Launcher(QWidget):
             self.go(1)
         if (configured and matched and engine_ok and not self.install_needed
                 and not override and "--settings" not in sys.argv):
+            # Direct play honors the last completed setup, including older installs.
+            self.steam.setChecked(self.settings.value("steam", False, bool))
             self.launch()
         else:
             self.show()
@@ -496,6 +513,8 @@ class Launcher(QWidget):
         self.settings.setValue("engine", str(self.engine))
         self.settings.setValue("engineKind", "fork" if self.is_fork else "installed")
         self.settings.setValue("steam", self.steam.isChecked())
+        self.settings.setValue("steamExplicit", self.steam.isEnabled() and
+                               self.files.currentData() in self.steam_choices)
         self.settings.remove("skip")
         self.settings.sync()
 
