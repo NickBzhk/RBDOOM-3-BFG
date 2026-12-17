@@ -10,15 +10,14 @@ Our main focus is **optimizing DOOM 3 BFG Edition for macOS, especially Apple Si
 
 - **Native Apple Silicon build.** Setup includes our arm64 executable and matching shaders. It uses Vulkan through MoltenVK and shares libraries and resources with Mac Source Ports. You can switch back to the original engine in Setup.
 - **Guided installation.** Setup finds game files in Steam libraries, helps you download missing files through Steam, or lets you choose a local copy.
-- **Optional HD textures.** Use an existing D3HDP BFG Lite pack or import a ZIP from the author. HD and vanilla use separate save profiles, so you can switch back without losing progress.
-- **Optional Steam integration.** Track playtime, show your in-game status and use the Steam Overlay when launching from Applications. Automatic achievement unlocking is still pending.
-- **Direct launch.** Name the app in Setup and open it from Applications. The game gets its own Dock icon and the launcher runs in the background.
+- **Optional HD textures.** Use an existing D3HDP BFG Lite pack or import a ZIP from the author.
+- **Optional Steam integration.** Track playtime, show your in-game status and use the Steam Overlay when launching from Applications.
 
 ## macOS quick start
 
 You’ll need your own copy of **DOOM 3 BFG Edition**. Retail game files and third-party HD textures are not included.
 
-1. [Download this fork](https://github.com/NickBzhk/RBDOOM-3-BFG/archive/refs/heads/master.zip), extract it and double-click **Install RBDOOM.command**.
+1. Open **RBDOOM Setup.app**. If you downloaded the source ZIP, [build Setup first](modules/launcher/README.md#mac-setup).
 2. Select your game files or choose **Get files from Steam**. Keep **RBDOOM Fork** selected on Apple Silicon. If prompted, install Mac Source Ports for the required resources.
 3. Choose your Steam and HD options, enter an app name and click **Install to Applications**.
 4. Open **DOOM 3 BFG** or the name you chose in Applications. Run **RBDOOM Setup.app** again to change settings.
