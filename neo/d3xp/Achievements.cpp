@@ -29,6 +29,9 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "Game_local.h"
+#ifdef RBDOOM_GAMEPLAY_EVENTS
+#include "../../modules/achievements/gameplay.h"
+#endif
 #include "../../doomclassic/doom/doomdef.h"
 
 idCVar achievements_Verbose( "achievements_Verbose", "1", CVAR_BOOL, "debug spam" );
@@ -166,6 +169,13 @@ idLocalUser* idAchievementManager::GetLocalUser()
 	{
 		return NULL;
 	}
+#ifdef RBDOOM_GAMEPLAY_EVENTS
+	// A single-player session can have a master profile but no lobby user.
+	if( GameplayEventsEnabled() && !common->IsMultiplayer() && owner == gameLocal.GetLocalPlayer() )
+	{
+		return session->GetSignInManager().GetMasterLocalUser();
+	}
+#endif
 	return session->GetGameLobbyBase().GetLocalUserFromLobbyUser( gameLocal.lobbyUserIDs[ owner->GetEntityNumber() ] );
 }
 
@@ -218,13 +228,24 @@ idAchievementManager::EventCompletesAchievement
 */
 void idAchievementManager::EventCompletesAchievement( const achievement_t eventId )
 {
-	if( g_demoMode.GetBool() )
+	if( g_demoMode.GetBool() || eventId < 0 || eventId >= ACHIEVEMENTS_NUM )
 	{
 		return;
 	}
 
 	idLocalUser* localUser = GetLocalUser();
-	if( localUser == NULL || localUser->GetProfile() == NULL )
+	idPlayerProfile* profile = localUser ? localUser->GetProfile() : NULL;
+	bool localEvent = false;
+#ifdef RBDOOM_GAMEPLAY_EVENTS
+	// A local profile may still be loading during the first frames of a map.
+	localEvent = GameplayEventsEnabled() && !common->IsMultiplayer() && owner == gameLocal.GetLocalPlayer();
+	if( GameplayEventsEnabled() && ( developer.GetBool() || gameLocal.GetServerInfo().GetBool( "devmap" ) ||
+			( owner != NULL && ( owner->godmode || owner->noclip ) ) ) )
+	{
+		return;
+	}
+#endif
+	if( localUser == NULL || ( profile == NULL && !localEvent ) )
 	{
 
 		// Send a Reliable Message to the User that needs to unlock this.
@@ -249,7 +270,7 @@ void idAchievementManager::EventCompletesAchievement( const achievement_t eventI
 
 	// Check to see if we've already given the achievement.
 	// If so, don't do again because we don't want to autosave every time a trigger is hit
-	if( localUser->GetProfile()->GetAchievement( eventId ) )
+	if( profile && profile->GetAchievement( eventId ) )
 	{
 		return;
 	}
@@ -271,6 +292,14 @@ void idAchievementManager::EventCompletesAchievement( const achievement_t eventI
 	if( counts[eventId] >= achievementInfo[eventId].required )
 	{
 		session->GetAchievementSystem().AchievementUnlock( localUser, eventId );
+#ifdef RBDOOM_GAMEPLAY_EVENTS
+		const bool multiplayerEvent = common->IsMultiplayer() && eventId >= ACHIEVEMENT_MP_KILL_PLAYER_VIA_TELEPORT &&
+				eventId <= ACHIEVEMENT_MP_KILL_2_GUYS_IN_ROOM_WITH_BFG;
+		if( ( localEvent && eventId <= ACHIEVEMENT_PDAS_LE ) || multiplayerEvent )
+		{
+			PublishGameplayAchievement( eventId );
+		}
+#endif
 	}
 	else
 	{
@@ -333,7 +362,7 @@ void idAchievementManager::LocalUser_CompleteAchievement( achievement_t id )
 
 	// Check to see if we've already given the achievement.
 	// If so, don't do again because we don't want to autosave every time a trigger is hit
-	if( localUser == NULL || localUser->GetProfile()->GetAchievement( id ) )
+	if( localUser == NULL || !localUser->GetProfile() || localUser->GetProfile()->GetAchievement( id ) )
 	{
 		return;
 	}
@@ -351,6 +380,12 @@ void idAchievementManager::LocalUser_CompleteAchievement( achievement_t id )
 #endif
 
 	session->GetAchievementSystem().AchievementUnlock( localUser, id );
+#ifdef RBDOOM_GAMEPLAY_EVENTS
+	if( id >= ACHIEVEMENT_DOOM1_NEOPHYTE_COMPLETE_ANY_LEVEL && !g_demoMode.GetBool() && !developer.GetBool() )
+	{
+		PublishGameplayAchievement( id );
+	}
+#endif
 }
 
 /*
@@ -516,6 +551,13 @@ AchievementsReset
 */
 CONSOLE_COMMAND( AchievementsReset, "Lock an achievement", NULL )
 {
+#ifdef RBDOOM_GAMEPLAY_EVENTS
+	if( GameplayEventsEnabled() )
+	{
+		idLib::Printf( "Achievement debug commands are disabled during Steam play.\n" );
+		return;
+	}
+#endif
 	idLocalUser* user = session->GetSignInManager().GetMasterLocalUser();
 	if( user == NULL )
 	{
@@ -546,6 +588,13 @@ AchievementsUnlock
 */
 CONSOLE_COMMAND( AchievementsUnlock, "Unlock an achievement", NULL )
 {
+#ifdef RBDOOM_GAMEPLAY_EVENTS
+	if( GameplayEventsEnabled() )
+	{
+		idLib::Printf( "Achievement debug commands are disabled during Steam play.\n" );
+		return;
+	}
+#endif
 	idLocalUser* user = session->GetSignInManager().GetMasterLocalUser();
 	if( user == NULL )
 	{

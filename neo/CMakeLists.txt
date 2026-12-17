@@ -19,6 +19,11 @@ endif()
 option(STANDALONE
 		"Skip DOOM-3-BFG base/ folder and use content/ instead" OFF)
 
+option(RBDOOM_GAMEPLAY_EVENTS "Publish earned achievement IDs to the optional launcher" OFF)
+if(RBDOOM_GAMEPLAY_EVENTS)
+    set_property(SOURCE d3xp/Achievements.cpp APPEND PROPERTY COMPILE_DEFINITIONS RBDOOM_GAMEPLAY_EVENTS)
+endif()
+
 option(DOOM_CLASSIC
 		"Build with Doom 1 & 2" ON)
 
