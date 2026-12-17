@@ -1,6 +1,41 @@
+# RBDOOM-3-BFG for macOS
+
+**What would DOOM 3 feel like if id Software remastered it today?**
+
+This independent fork of [RBDOOM-3-BFG](https://github.com/RobertBeckebans/RBDOOM-3-BFG) is our attempt to answer that question. We want to keep the slow walk through Mars City, the hum of the machinery and the dread of opening the next door. We also want getting into the game to feel as simple as opening any other Mac app.
+
+Our main focus is **optimizing DOOM 3 BFG Edition for macOS, especially Apple Silicon**. We build on RBDOOM’s modern renderer and prioritize native performance, faster loading and a smoother experience from installation to play. This is a community project independent of id Software.
+
+## What this fork adds
+
+- **Native Apple Silicon build.** Setup includes our arm64 executable and matching shaders. It uses Vulkan through MoltenVK and shares libraries and resources with Mac Source Ports. You can switch back to the original engine in Setup.
+- **Guided installation.** Setup finds game files in Steam libraries, helps you download missing files through Steam, or lets you choose a local copy.
+- **Optional HD textures.** Use an existing D3HDP BFG Lite pack or import a ZIP from the author. HD and vanilla use separate save profiles, so you can switch back without losing progress.
+- **Optional Steam integration.** Track playtime, show your in-game status and use the Steam Overlay when launching from Applications. Automatic achievement unlocking is still pending.
+- **Direct launch.** Name the app in Setup and open it from Applications. The game gets its own Dock icon and the launcher runs in the background.
+
 ## macOS quick start
 
-Extract the fork and double-click **Install RBDOOM.command**. Follow the four setup steps to select your game files, engine and optional Steam features, then install **DOOM 3 BFG** in Applications. On Apple Silicon, **RBDOOM Fork** is selected by default. Choose **Original RBDOOM** to use the Mac Source Ports executable. Open **DOOM 3 BFG** to play directly. Run **RBDOOM Setup.app** again to change settings. [Setup details and troubleshooting](modules/launcher/README.md)
+You’ll need your own copy of **DOOM 3 BFG Edition**. Retail game files and third-party HD textures are not included.
+
+1. [Download this fork](https://github.com/NickBzhk/RBDOOM-3-BFG/archive/refs/heads/master.zip), extract it and double-click **Install RBDOOM.command**.
+2. Select your game files or choose **Get files from Steam**. Keep **RBDOOM Fork** selected on Apple Silicon. If prompted, install Mac Source Ports for the required resources.
+3. Choose your Steam and HD options, enter an app name and click **Install to Applications**.
+4. Open **DOOM 3 BFG** or the name you chose in Applications. Run **RBDOOM Setup.app** again to change settings.
+
+[Setup and troubleshooting](modules/launcher/README.md) · [Apple Silicon build notes](modules/engine/README.md) · [Steam integration](modules/launcher/STEAM.md)
+
+## Contributing
+
+**Contributions are welcome.** We’d especially appreciate help measuring level load and reload times, improving rendering performance and testing Setup on different Macs. Windows and Linux contributions are welcome too.
+
+[Submit a pull request to this fork](https://github.com/NickBzhk/RBDOOM-3-BFG/compare). For performance changes, include the hardware, resolution, map and before-and-after timings so others can reproduce your results. See the [contributor guide](AGENTS.md) for how we keep features modular and compatible with upstream.
+
+---
+
+## Upstream RBDOOM-3-BFG documentation
+
+The original project’s documentation follows. Its downloads, roadmap and support links refer to upstream RBDOOM-3-BFG.
 
 ```
     ____   ____   ____                           _____  ____   ______ ______
