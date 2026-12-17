@@ -362,7 +362,8 @@ class Launcher(QWidget):
                 name = self.app_name.text().strip()
                 if not valid_name(name):
                     return
-                dialog = Setup(self, "launcher", "Installing game…", name, self.previous_name)
+                dialog = Setup(self, "launcher", "Installing game…", name, self.previous_name,
+                               str(self.engine))
                 success = dialog.run()
                 dialog.deleteLater()
                 if not success:

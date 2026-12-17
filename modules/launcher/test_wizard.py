@@ -341,7 +341,7 @@ class WizardTests(unittest.TestCase):
             with patch("launcher.Setup") as install:
                 install.return_value.run.return_value = False
                 setup.advance()
-                self.assertEqual(install.call_args.args[-2:], ("DOOM 3 — HD", DEFAULT_NAME))
+                self.assertEqual(install.call_args.args[-3:], ("DOOM 3 — HD", DEFAULT_NAME, str(self.engine)))
                 self.assertFalse(self.settings.contains("appName"))
             setup.save_settings()
             self.assertEqual(Launcher().app_name.text(), "DOOM 3 — HD")

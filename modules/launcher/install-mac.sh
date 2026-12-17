@@ -69,6 +69,13 @@ info="$contents/Info.plist"
 plutil -replace CFBundleIdentifier -string "$play_id" "$info"
 plutil -replace CFBundleName -string "$name" "$info"
 plutil -replace CFBundleDisplayName -string "$name" "$info"
+# Reuse the selected Mac Source Ports icon locally for both Finder and the Dock.
+provider=${5-/Applications/RBDoom3BFG.app}
+icon="$provider/Contents/Resources/RBDoom3BFG.icns"
+if [[ "${provider##*/}" == RBDoom3BFG.app && -f "$icon" && -r "$icon" && ! -L "$icon" ]] &&
+    [[ "$(head -c 4 "$icon")" == icns ]]; then
+  cp "$icon" "$contents/Resources/Doom3BFG.icns"
+fi
 # The background session owns Steam callbacks. Only the game needs a Dock tile.
 plutil -insert LSUIElement -bool YES "$info"
 if [[ -x "$contents/Helpers/RBDoom3BFG" ]]; then

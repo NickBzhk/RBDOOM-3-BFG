@@ -11,7 +11,7 @@ Quit any previous launcher. Double-click **Install RBDOOM.command** in the extra
 3. **Options** checks for Steam libraries locally. Steam features default to on for Steam copies and off for local copies. You can change this choice before finishing setup. Account and license checks happen only at game launch when enabled.
 4. **Finish** shows the selected files, engine, texture pack and Steam preference. On macOS, enter an app name without the .app extension. Renaming replaces the previous shortcut and keeps the same settings and saves. Choose a different name if another app already uses it. **Install to Applications** copies the launch app to Applications or your personal Applications folder and saves your settings. Keep the original engine and game data in place. External folders have separate save profiles. Moving a game folder changes its profile key.
 
-Open the app in Applications (default **DOOM 3 BFG**) to play directly. The installed macOS launcher runs in the background. The bundled fork appears in the Dock with the selected name and game icon. External engines retain their own Dock identity. Run **RBDOOM Setup.app** again to change settings. Missing files or a missing engine reopen setup.
+Open the app in Applications (default **DOOM 3 BFG**) to play directly. The installed macOS launcher runs in the background. The bundled fork appears in the Dock with the selected name and game icon. Setup copies the selected Mac Source Ports icon locally for both Applications and the Dock, falling back to the bundled icon if unavailable. External engines retain their own Dock identity. Run **RBDOOM Setup.app** again to change settings. Missing files or a missing engine reopen setup.
 
 ### Optional HD textures
 
