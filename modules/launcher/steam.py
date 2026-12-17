@@ -23,7 +23,11 @@ def client_files():
             ], capture_output=True)
             if result.returncode:
                 raise RuntimeError("Could not verify the Steam client libraries. Update Steam or turn off Steam features.")
-        return api, {"DYLD_INSERT_LIBRARIES": str(overlay)}
+        return api, {
+            "DYLD_INSERT_LIBRARIES": str(overlay),
+            "SteamGameId": str(APP_ID),
+            "SteamOverlayGameId": str(APP_ID),
+        }
     # On other systems use the user's explicitly configured Steamworks runtime.
     name = "steam_api64.dll" if os.name == "nt" else "libsteam_api.so"
     path = Path(os.getenv("RBDOOM_STEAM_API", ""))
