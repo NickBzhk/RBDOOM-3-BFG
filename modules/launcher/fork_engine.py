@@ -11,7 +11,10 @@ def runtime(bundle):
     if sys.platform != "darwin" or os.uname().machine != "arm64":
         return None
     if bundle:
-        binary = bundle / "Contents/Helpers/RBDoom3BFG"
+        helpers = bundle / "Contents/Helpers"
+        binary = helpers / "RBDoom3BFG"
+        if not binary.is_file():
+            binary = helpers / "Game.app/Contents/MacOS/RBDoom3BFG"
         shaders = bundle / "Contents/Resources/renderprogs2"
     else:
         build = Path(__file__).resolve().parents[2] / "build/arm64"

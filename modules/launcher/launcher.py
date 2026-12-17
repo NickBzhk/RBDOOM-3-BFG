@@ -5,14 +5,14 @@ import shutil
 import sys
 
 from PySide6.QtCore import QLockFile, QProcess, QProcessEnvironment, QSettings, QStandardPaths, Qt, QTimer
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QHBoxLayout, QFileDialog, QLabel, QMessageBox,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QHBoxLayout, QFileDialog, QLabel, QLineEdit, QMessageBox,
                                QPushButton, QStackedWidget, QVBoxLayout, QWidget)
 
 import fork_engine
 import hd_pack
 from hd_ui import HDOptions
 from steam import Session, client_files
-from setup_ui import Setup, BUNDLE, ConsoleGuide
+from setup_ui import Setup, BUNDLE, ConsoleGuide, DEFAULT_NAME, installed_game, valid_name
 from game_data import available_languages, candidates, prepare_profile, retail_base
 
 
@@ -48,7 +48,8 @@ class Launcher(QWidget):
         super().__init__()
         self.settings = QSettings()
         self.custom = self.settings.value("engine", "")
-        self.install_needed = bool(BUNDLE and BUNDLE.name != "DOOM 3 BFG.app")
+        self.install_needed = bool(BUNDLE and not installed_game(BUNDLE))
+        self.previous_name = self.settings.value("appName", DEFAULT_NAME)
         self.fork = fork_engine.runtime(BUNDLE)
         self.provider = None
         self.saved_kind = self.settings.value("engineKind", "")
@@ -166,7 +167,17 @@ class Launcher(QWidget):
         review = page("4  Finish", "Review your setup")
         self.summary = note(review)
         self.summary.setStyleSheet("font-size:15px; color:white")
-        note(review, "Open DOOM 3 BFG from Applications to play. Keep the game files and engine in place." if self.install_needed else "Save these settings to start the game directly next time.")
+        if self.install_needed:
+            name_label = note(review, "App name in Applications")
+            self.app_name = QLineEdit(self.previous_name)
+            self.app_name.setAccessibleName(name_label.text())
+            name_label.setBuddy(self.app_name)
+            self.app_name.setStyleSheet("background:#292f38; padding:8px; border-radius:5px")
+            review.addWidget(self.app_name)
+            self.name_hint = note(review)
+            self.app_name.textChanged.connect(self.update_steps)
+        else:
+            note(review, "Save these settings to start the game directly next time.")
         footer = QHBoxLayout()
         self.back = QPushButton("Back")
         self.back.clicked.connect(lambda: self.go(self.stack.currentIndex() - 1))
@@ -241,6 +252,16 @@ class Launcher(QWidget):
             tab.setChecked(index == i)
             tab.setEnabled(i == 0 or (i <= self.unlocked and valid and (i == 1 or ready)) and (i < 3 or self.hd_ready))
         if index == 3:
+            if self.install_needed:
+                name = self.app_name.text().strip()
+                if not valid_name(name):
+                    self.next.setEnabled(False)
+                    hint = "Enter a short name without /, : or the .app extension."
+                elif name != self.previous_name:
+                    hint = f"Replaces {self.previous_name}. Your saves stay in place."
+                else:
+                    hint = "Open this app to play. Run Setup again to make changes."
+                self.name_hint.setText(hint)
             steam = "Steam enabled" if self.steam.isChecked() else "Local play"
             graphics = "HD textures" if self.use_hd or self.legacy_hd else "Original textures"
             self.summary.setText(f"Game files    {self.files.currentText()}\n\nEngine    {self.engines.currentText()}\n\n{graphics}    ·    {steam}")
@@ -338,7 +359,10 @@ class Launcher(QWidget):
                 self.go(2)
                 return
             if self.install_needed:
-                dialog = Setup(self, "launcher", "Installing DOOM 3 BFG…")
+                name = self.app_name.text().strip()
+                if not valid_name(name):
+                    return
+                dialog = Setup(self, "launcher", "Installing game…", name, self.previous_name)
                 success = dialog.run()
                 dialog.deleteLater()
                 if not success:
@@ -347,7 +371,8 @@ class Launcher(QWidget):
             if self.settings.status() != QSettings.Status.NoError:
                 self.problem("Could not save your settings. Check folder permissions and try again.")
                 return
-            message = ("Open DOOM 3 BFG in Applications to play. Run RBDOOM Setup again to change settings."
+            label = self.settings.value("appName", DEFAULT_NAME)
+            message = (f"Open {label} in Applications to play. Run RBDOOM Setup again to change settings."
                        if BUNDLE else "Open the app again to play.")
             QMessageBox.information(self, "Setup complete", message)
             self.close()
@@ -549,6 +574,8 @@ class Launcher(QWidget):
         self.process.start(str(binary), args)
 
     def save_settings(self):
+        if self.install_needed:
+            self.settings.setValue("appName", self.app_name.text().strip())
         self.settings.setValue("setupComplete", True)
         language = self.files.currentData(Qt.ItemDataRole.UserRole + 1)
         if language:

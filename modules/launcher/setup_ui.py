@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 import signal
+import plistlib
 import sys
 
 from PySide6.QtCore import QProcess, QTimer, QUrl, Qt
@@ -15,18 +16,39 @@ FROZEN = getattr(sys, "frozen", False)
 BUNDLE = Path(sys.executable).parents[2] if FROZEN and sys.platform == "darwin" else None
 
 
-def command(task):
-    return [str(ROOT / "install-mac.sh"), task, str(BUNDLE)]
+DEFAULT_NAME = "DOOM 3 BFG"
+PLAY_ID = "io.github.nickbzhk.rbdoom-play"
+
+
+def installed_game(bundle):
+    try:
+        with (bundle / "Contents/Info.plist").open("rb") as f:
+            return plistlib.load(f).get("CFBundleIdentifier") == PLAY_ID
+    except (OSError, plistlib.InvalidFileException):
+        return False
+
+
+def valid_name(name):
+    return (bool(name) and len(name.encode()) <= 180 and not name.startswith(".")
+            and not name.lower().endswith(".app")
+            and all(c.isprintable() and c not in "/:" for c in name))
+
+
+def command(task, *args):
+    return [str(ROOT / "install-mac.sh"), task, str(BUNDLE), *args]
 
 
 class Setup(QDialog):
-    def __init__(self, parent, task, title):
+    def __init__(self, parent, task, title, *args):
         super().__init__(parent)
         self.task = task
+        self.args = args
         self.setWindowTitle(title)
         self.setFixedWidth(400)
         self.cancelled = False
         self.failure = "Setup failed. Check your internet connection, disk space and folder permissions."
+        if task == "launcher":
+            self.failure = "Could not install the app. Check the name, free space and Applications permissions."
         layout = QVBoxLayout(self)
         self.label = QLabel(title)
         self.label.setWordWrap(True)
@@ -45,7 +67,7 @@ class Setup(QDialog):
         self.job.errorOccurred.connect(self.error)
 
     def run(self):
-        self.job.start("/bin/bash", command(self.task))
+        self.job.start("/bin/bash", command(self.task, *self.args))
         return self.exec() == QDialog.DialogCode.Accepted
 
     def error(self, error):
@@ -73,6 +95,8 @@ class Setup(QDialog):
         elif code == 0 and status == QProcess.ExitStatus.NormalExit:
             self.accept()
         else:
+            if code == 12:
+                self.failure = "An app already uses this name. Choose a different name."
             self.bar.hide()
             self.label.setText(self.failure)
             self.button.setText("Close")

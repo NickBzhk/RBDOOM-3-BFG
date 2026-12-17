@@ -324,3 +324,31 @@ class WizardTests(unittest.TestCase):
             self.assertTrue(w.hd.rect().contains(box.geometry()))
             self.assertEqual(w.hd.details.isVisible(), enabled)
             self.assertEqual(w.next.isEnabled(), not enabled)
+
+    def test_custom_application_name(self):
+        from setup_ui import DEFAULT_NAME, PLAY_ID
+        import plistlib
+        with patch("launcher.BUNDLE", Path("RBDOOM Setup.app")):
+            setup = Launcher()
+            setup.go(1)
+            setup.go(3)
+            self.assertEqual(setup.app_name.text(), DEFAULT_NAME)
+            for name in ("   ", "../test", ".hidden", "bad:name", "game.app", "A" * 181):
+                setup.app_name.setText(name)
+                self.assertFalse(setup.next.isEnabled(), name)
+            setup.app_name.setText("  DOOM 3 — HD  ")
+            self.assertTrue(setup.next.isEnabled())
+            with patch("launcher.Setup") as install:
+                install.return_value.run.return_value = False
+                setup.advance()
+                self.assertEqual(install.call_args.args[-2:], ("DOOM 3 — HD", DEFAULT_NAME))
+                self.assertFalse(self.settings.contains("appName"))
+            setup.save_settings()
+            self.assertEqual(Launcher().app_name.text(), "DOOM 3 — HD")
+        bundle = self.base.parent / "DOOM 3 — HD.app"
+        (bundle / "Contents").mkdir(parents=True)
+        (bundle / "Contents/Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": PLAY_ID}))
+        with patch("launcher.BUNDLE", bundle), patch.object(Launcher, "launch") as start:
+            direct = Launcher()
+            direct.begin()
+            start.assert_called_once()

@@ -3,7 +3,6 @@
 set -euo pipefail
 apps=/Applications
 [[ -w "$apps" ]] || apps="$HOME/Applications"
-dest="$apps/DOOM 3 BFG.app"
 if [[ "$1" == engine ]]; then
   work=$(mktemp -d)
   mounted=no
@@ -36,20 +35,55 @@ fi
 [[ "$1" == launcher ]]
 mkdir -p "$apps"
 source_app=$2
-[[ "$source_app" -ef "$dest" ]] && exit 0
-if [[ -L "$dest" || -e "$dest" ]]; then
-  [[ ! -L "$dest" && $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$dest/Contents/Info.plist") == io.github.nickbzhk.rbdoom-launcher ]] || exit 1
+name=${3-DOOM 3 BFG}
+previous=${4-DOOM 3 BFG}
+for value in "$name" "$previous"; do
+  case "$value" in ""|.*|*/*|*:*|*.[aA][pP][pP]|*[[:cntrl:]]*) exit 12;; esac
+done
+dest="$apps/$name.app"
+old="$apps/$previous.app"
+play_id=io.github.nickbzhk.rbdoom-play
+if [[ -L "$dest" || -L "$old" ]]; then exit 12; fi
+if [[ -e "$dest" && ! "$dest" -ef "$old" ]]; then exit 12; fi
+if [[ -e "$old" ]]; then
+  id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$old/Contents/Info.plist" 2>/dev/null || true)
+  if [[ "$id" != "$play_id" && ! ( "$previous" == "DOOM 3 BFG" && "$id" == io.github.nickbzhk.rbdoom-launcher ) ]]; then
+    if [[ -e "$dest" ]]; then exit 12; fi
+    old=""
+  fi
 fi
 stage=$(mktemp -d "$apps/.rbdoom.XXXXXXXX")
 cleanup() {
   if [[ -d "$stage/old.app" && ! -e "$dest" ]]; then
-    mv "$stage/old.app" "$dest" || return 1
+    mv "$stage/old.app" "$old" || return 1
   fi
   rm -r "$stage"
 }
 trap cleanup EXIT
 trap 'exit 130' TERM INT
-ditto "$source_app" "$stage/new.app"
-codesign --verify "$stage/new.app"
-if [[ -e "$dest" ]]; then mv "$dest" "$stage/old.app"; fi
-mv "$stage/new.app" "$dest"
+new="$stage/new.app"
+ditto "$source_app" "$new"
+codesign --verify "$new"
+contents="$new/Contents"
+info="$contents/Info.plist"
+plutil -replace CFBundleIdentifier -string "$play_id" "$info"
+plutil -replace CFBundleName -string "$name" "$info"
+plutil -replace CFBundleDisplayName -string "$name" "$info"
+# The background session owns Steam callbacks. Only the game needs a Dock tile.
+plutil -insert LSUIElement -bool YES "$info"
+if [[ -x "$contents/Helpers/RBDoom3BFG" ]]; then
+  game="$contents/Helpers/Game.app"
+  mkdir -p "$game/Contents/MacOS" "$game/Contents/Resources"
+  mv "$contents/Helpers/RBDoom3BFG" "$game/Contents/MacOS/"
+  cp "$contents/Resources/Doom3BFG.icns" "$game/Contents/Resources/"
+  child="$game/Contents/Info.plist"
+  cp "$info" "$child"
+  plutil -remove LSUIElement "$child"
+  plutil -replace CFBundleExecutable -string RBDoom3BFG "$child"
+  plutil -replace CFBundleIdentifier -string io.github.nickbzhk.rbdoom-game "$child"
+  codesign --force --sign - "$game"
+fi
+codesign --force --sign - "$new"
+codesign --verify --deep "$new"
+if [[ -n "$old" && -e "$old" ]]; then mv "$old" "$stage/old.app"; fi
+mv "$new" "$dest"
