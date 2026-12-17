@@ -5,9 +5,10 @@ from pathlib import Path
 import signal
 import sys
 
-from PySide6.QtCore import QProcess, QTimer
-from game_data import retail_base
-from PySide6.QtWidgets import QDialog, QLabel, QProgressBar, QPushButton, QVBoxLayout
+from PySide6.QtCore import QProcess, QTimer, QUrl
+from PySide6.QtGui import QDesktopServices
+from game_data import depot_roots, depot_state, retail_base, steam_roots
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QProgressBar, QPushButton, QVBoxLayout
 
 ROOT = Path(__file__).resolve().parent
 FROZEN = getattr(sys, "frozen", False)
@@ -94,7 +95,18 @@ class SteamGuide(QDialog):
         self.base = None
         layout = QVBoxLayout(self)
         layout.setSpacing(12)
-        self.note = QLabel("Use the Steam account that owns DOOM 3 BFG Edition. Allow at least 8 GiB. Valve’s download tool opens in Terminal and may ask you to sign in separately, even if Steam is open.")
+        intro = QLabel("Use the Steam account that owns DOOM 3 BFG Edition. Allow at least 8 GiB. Choose one download method.")
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
+        manual = QPushButton("Do it yourself in Steam…")
+        manual.setDefault(True)
+        manual.clicked.connect(self.manual)
+        layout.addWidget(manual)
+        explanation = QLabel("Use your existing Steam session. Open the Console tab and paste two commands yourself.")
+        explanation.setWordWrap(True)
+        layout.addWidget(explanation)
+        layout.addSpacing(8)
+        self.note = QLabel("For automatic download and file verification, use Valve’s tool in Terminal. It may ask you to sign in separately.")
         self.note.setWordWrap(True)
         layout.addWidget(self.note)
         self.action = QPushButton("Open Steam download in Terminal")
@@ -108,6 +120,13 @@ class SteamGuide(QDialog):
         self.previous = None
         if (DOWNLOAD / "SteamCMD/running").exists():
             self.check()
+
+    def manual(self):
+        guide = ConsoleGuide(self)
+        if guide.exec() and guide.base:
+            self.base = guide.base
+            self.accept()
+        guide.deleteLater()
 
     def start(self):
         if self.base:
@@ -161,3 +180,67 @@ class SteamGuide(QDialog):
             self.retry("Steam did not finish. Check the message in Terminal. If you are signed out, choose Try again and sign in to Steam in the new Terminal window. Check your connection and game license if you are already signed in.")
         else:
             self.retry("Could not prepare the Steam download. Check Terminal for details and try again.")
+
+
+class ConsoleGuide(QDialog):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setWindowTitle("Do it yourself in Steam")
+        self.setFixedWidth(430)
+        layout = QVBoxLayout(self)
+        layout.setSpacing(12)
+        self.base = None
+
+        def note(text):
+            label = QLabel(text)
+            label.setWordWrap(True)
+            layout.addWidget(label)
+            return label
+
+        note("Open the hidden Console tab in the Steam app. Sign in there if prompted.")
+        launch = QPushButton("Open Steam Console")
+        launch.clicked.connect(self.open_console)
+        layout.addWidget(launch)
+        note("Copy each command, paste it into the Console tab in Steam and press Return. Steam downloads the files.")
+        for title, depot in (("Game files", 208202), ("English audio and text", 208203)):
+            note(title)
+            button = QPushButton(f"Copy   download_depot 208200 {depot}")
+            button.clicked.connect(lambda checked=False, n=depot: self.copy(n))
+            layout.addWidget(button)
+        self.feedback = note("Wait for Steam to finish both downloads. If files are missing or damaged, use Terminal to verify a separate copy.")
+        self.bar = QProgressBar()
+        self.count = note("Waiting for both packages…")
+        self.bar.setRange(0, 2)
+        self.bar.setFormat("%v of 2 packages found")
+        layout.addWidget(self.bar)
+        self.close_button = QPushButton("Close")
+        self.close_button.clicked.connect(self.accept)
+        layout.addWidget(self.close_button)
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.check)
+        self.timer.start(2500)
+        self.check()
+
+    def copy(self, depot):
+        QApplication.clipboard().setText(f"download_depot 208200 {depot}")
+        self.feedback.setText("Copied. Paste in Steam Console and press Return.")
+
+    def open_console(self):
+        if not QDesktopServices.openUrl(QUrl("steam://open/console")):
+            self.feedback.setText("Could not open Steam. Install the desktop client or open steam://open/console in your browser.")
+
+    def check(self):
+        count = 0
+        for steam in steam_roots():
+            for root in depot_roots(steam):
+                state = depot_state(root)
+                count = max(count, sum(state))
+                if all(state):
+                    self.base = root / "depot_208202/base"
+                    self.close_button.setText("Use Steam files")
+                    self.timer.stop()
+                    self.count.setText("Both packages found. Confirm completion in Steam.")
+                    self.bar.setValue(2)
+                    return
+        self.count.setText(f"{count} of 2 packages found")
+        self.bar.setValue(count)

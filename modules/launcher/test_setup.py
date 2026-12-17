@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
-from setup_ui import Setup, SteamGuide
+from setup_ui import Setup, SteamGuide, ConsoleGuide
 
 
 @unittest.skipUnless(sys.platform == "darwin", "macOS setup adapter")
@@ -46,6 +46,20 @@ class SetupTests(unittest.TestCase):
                 self.assertEqual(guide.base, root)
                 QTimer.singleShot(10, guide.action.click)
                 self.assertEqual(guide.exec(), 1)
+
+    def test_console(self):
+        with patch("setup_ui.steam_roots", return_value=[]):
+            guide = ConsoleGuide(None)
+            with patch("setup_ui.QDesktopServices.openUrl", return_value=True) as url:
+                guide.open_console()
+                self.assertEqual(url.call_args.args[0].toString(), "steam://open/console")
+            with patch("setup_ui.QApplication.clipboard") as clipboard:
+                for depot in (208202, 208203):
+                    guide.copy(depot)
+                    clipboard.return_value.setText.assert_called_with(f"download_depot 208200 {depot}")
+            QTimer.singleShot(10, guide.close_button.click)
+            self.assertEqual(guide.exec(), 1)
+            self.assertIsNone(guide.base)
 
     def test_run(self):
         with patch("setup_ui.command", return_value=["-c", "exit 0"]):
