@@ -19,6 +19,11 @@ endif()
 option(STANDALONE
 		"Skip DOOM-3-BFG base/ folder and use content/ instead" OFF)
 
+option(RBDOOM_FAST_LOOKUP "Reduce filesystem work when locating loose assets on POSIX" OFF)
+if(RBDOOM_FAST_LOOKUP AND UNIX)
+    set_property(SOURCE framework/FileSystem.cpp APPEND PROPERTY COMPILE_DEFINITIONS RBDOOM_FAST_LOOKUP)
+endif()
+
 option(RBDOOM_FAST_RELOAD "Reuse resident level images on same-map save loads" OFF)
 if(RBDOOM_FAST_RELOAD)
     set_property(SOURCE framework/Common_load.cpp APPEND PROPERTY COMPILE_DEFINITIONS RBDOOM_FAST_RELOAD)

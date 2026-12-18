@@ -31,6 +31,9 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "Unzip.h"
+#ifdef RBDOOM_FAST_LOOKUP
+#include "../../modules/fast-lookup/posix.h"
+#endif
 
 #if !defined( TYPEINFOPROJECT ) && !defined( DMAP  )
 	#include "Zip.h"
@@ -551,7 +554,14 @@ idFileHandle idFileSystemLocal::OpenOSFile( const char* fileName, fsMode_t mode 
 #ifndef WIN32
 	// some systems will let you fopen a directory
 	struct stat buf;
-	if( stat( fileName, &buf ) != -1 && !S_ISREG( buf.st_mode ) )
+	const int status = stat( fileName, &buf );
+#ifdef RBDOOM_FAST_LOOKUP
+	if( status == -1 && errno == ENOENT && mode == FS_READ && fs_fastLookup.GetBool() )
+	{
+		return OpenCaseVariant( fileName, fs_debug.GetInteger() != 0 );
+	}
+#endif
+	if( status != -1 && !S_ISREG( buf.st_mode ) )
 	{
 		return NULL;
 	}
@@ -571,7 +581,7 @@ idFileHandle idFileSystemLocal::OpenOSFile( const char* fileName, fsMode_t mode 
 		fp = fopen( fileName, "ab" );
 	}
 
-	if( !fp )//&& fs_caseSensitiveOS.GetBool() )
+	if( !fp )
 	{
 		// RB: really any proper OS other than Windows should have a case sensitive filesystem
 		idStr fpath, entry;
@@ -653,6 +663,14 @@ int idFileSystemLocal::DirectFileLength( idFileHandle o )
 #if defined(_WIN32)
 	return GetFileSize( o, NULL );
 #else
+#ifdef RBDOOM_FAST_LOOKUP
+	// Seeking can cause stdio to read data even for a timestamp-only query.
+	struct stat info;
+	if( fs_fastLookup.GetBool() && fstat( fileno( o ), &info ) == 0 && S_ISREG( info.st_mode ) )
+	{
+		return static_cast<int>( info.st_size );
+	}
+#endif
 	int		pos;
 	int		end;
 
