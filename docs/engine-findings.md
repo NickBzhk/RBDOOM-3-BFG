@@ -43,3 +43,12 @@ Use the symptom as a heading. State the observed behavior, evidence type, condit
 - Adjust the temporary attributes in `idPlayer::GiveItem`. Ammo uses the feedback phase and armor uses the state update phase. Editing the entity itself risks applying the rule twice.
 - Unused indices in `give ammo` can return null from `GetAmmoNameForNum`. Skip these before comparing reserve names. A Nightmare test save retained 220 bullets and 220 shells after reload and further pickups.
 - The pistol script sets `next_attack` before playing the fire animation and compares it against real client time. Apply playback speed before reading the animation end time. The Apple Silicon test room measured 266–267 ms between shots, 389 ms to raise and 1547 ms to reload.
+
+## Security camera feeds
+
+In CPU Complex, finish or skip the intro, then use `noclip` and `setviewpos 914 -576 33 180`. Select Lab A Meeting Room and SecMon Entrance on the left panel. Compare two active feeds. A scripted offline screen or a changing label alone cannot establish whether rendering works.
+
+On upstream ea29c006 the labels changed while both feeds stayed black with TAA. Subviews skip temporal AA, so they must tone map their own HDR input. The capture must blit the cropped, vertically flipped LDR region into the actual monitor stage texture. Recreate its framebuffer when the image is resized or purged.
+
+Verified the isolated renderer patch with TAA on and off on Apple Silicon using MoltenVK and retail game data. The test set both `gui_parm1` and `cameraTarget` on `guicam` to match the selector. Other graphics backends still need verification.
+The packaged fork also passed the Lab A → SecMon → Lab A switch with TAA enabled.

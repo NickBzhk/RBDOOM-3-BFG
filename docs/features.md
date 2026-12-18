@@ -32,6 +32,7 @@ Choose **RBDOOM Fork** in Setup. The gameplay improvements work with the origina
 | Relaxed weapon pose | Lower a firearm in slow walk mode after a two-second pause. | Set Relax Weapon Pose while walking and Weapon Lowering Time (1–10 s) in Game Options. | Master |
 | Wall clearance | Pull firearms back near obstacles regardless of the walk setting. | Approach a closed door with a shotgun. | Master |
 | Headphone Spatial Audio | Request HRTF on supported devices by default. | Toggle [Headphone Spatial Audio](../modules/headphone-audio/README.md) in System. | Master |
+| Security camera feeds | Restore the live views on security terminals that showed a black screen in upstream RBDOOM. | In CPU Complex, switch between Lab A Meeting Room and SecMon Entrance. | Master |
 | Weapon Depth of Field | The first 10% near the shoulder gets full blur, fading toward the muzzle. Reloads bring the weapon into focus and soften distant scenery. | [System](../modules/weapon-focus/README.md), enabled by default. Compare walls at 2 and 10 m. | Master |
 | Keep Bodies | Retain ordinary enemy bodies for up to an hour. Closing doors burn obstructing bodies. | [Game Options](../modules/keep-bodies/README.md), disabled by default. Enable before killing an enemy. | Master |
 | Difficulty-based supplies | Recruit keeps retail pickups and reserves. Marine sits midway between retail and the HD values used on Veteran and Nightmare. | Compare [pickup amounts](../modules/campaign-balance/README.md) in the main campaign. | Master |
