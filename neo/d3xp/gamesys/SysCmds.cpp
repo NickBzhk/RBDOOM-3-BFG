@@ -31,6 +31,9 @@ If you have questions concerning this license or the applicable additional terms
 
 
 #include "../Game_local.h"
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+#include "../../../modules/immersive-movement/game.h"
+#endif
 #ifdef RBDOOM_IMMERSIVE_HUD
 #include "../../../modules/immersive-hud/game.h"
 #endif
@@ -2787,6 +2790,9 @@ so it can perform tab completion
 */
 void idGameLocal::InitConsoleCommands()
 {
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+	cmdSystem->AddCommand( "slowWalk", forkMotion::toggle, CMD_FL_GAME, "Toggle slow walk" );
+#endif
 #ifdef RBDOOM_IMMERSIVE_HUD
 	cmdSystem->AddCommand( "hudPeek", immersive::peek, CMD_FL_GAME, "Temporarily reveal the HUD" );
 #endif

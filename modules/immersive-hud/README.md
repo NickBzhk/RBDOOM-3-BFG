@@ -13,7 +13,7 @@ The fork's Apple Silicon runtime enables both features for single-player DOOM 3.
 
 ## Control hints
 
-A compact prompt appears at the right edge for six seconds of gameplay. **Show HUD** appears after the Mars City introduction. **Hold to aim** appears on first acquiring the pistol in Mars City Underground, even with automatic weapon switching off. Hints read the first keyboard and mouse bindings from Controls, fall back to a controller assignment, and direct players to Controls if unbound.
+A compact prompt appears at the right edge for six seconds of gameplay. **Show HUD** appears after the Mars City introduction. When [Slow Walk](../immersive-movement/README.md) is enabled, its prompt follows separately. **Hold to aim** appears on first acquiring the pistol in Mars City Underground, even with automatic weapon switching off. Hints read the first keyboard and mouse bindings from Controls, fall back to a controller assignment, and direct players to Controls if unbound.
 
 The player view draws hints independently of HUD visibility. A hint waits for 350 ms of uninterrupted control. Cinematics, screen fades and menus suspend it. The world entity stores pending and shown flags in its existing save dictionary. A save made before a hint remains eligible. Loading a save made after the hint started will not replay it.
 

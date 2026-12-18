@@ -1023,6 +1023,12 @@ public:
 #ifdef RBDOOM_IMMERSIVE_HUD
 			GAME_FIELD_IMMERSIVE_HUD,
 #endif
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+			GAME_FIELD_SLOW_WALK,
+			GAME_FIELD_QUIET_CROUCH,
+			GAME_FIELD_RELAX_WEAPON,
+			GAME_FIELD_LOWER_TIME,
+#endif
 			MAX_GAME_FIELDS
 		};
 
@@ -1040,6 +1046,9 @@ public:
 		// retrieves a particular field for reading or updating
 		virtual idSWFScriptVar		GetField( const int fieldIndex ) const
 		{
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+			if( fieldIndex == GAME_FIELD_LOWER_TIME ) return va( "%d s", fields[ fieldIndex ].ToInteger() );
+#endif
 			return fields[ fieldIndex ];
 		}
 
@@ -1382,6 +1391,9 @@ public:
 			// RB end
 			SYSTEM_FIELD_BRIGHTNESS,
 			SYSTEM_FIELD_VOLUME,
+#ifdef RBDOOM_HEADPHONE_AUDIO
+			SYSTEM_FIELD_HRTF,
+#endif
 			MAX_SYSTEM_FIELDS
 		};
 
@@ -1411,6 +1423,9 @@ public:
 		int originalVsync;
 		float originalBrightness;
 		float originalVolume;
+#ifdef RBDOOM_HEADPHONE_AUDIO
+		bool originalHRTF;
+#endif
 		// RB begin
 		//int originalShadowMapping; // TODO use for quality of shadowmaps?
 		int originalRenderMode;

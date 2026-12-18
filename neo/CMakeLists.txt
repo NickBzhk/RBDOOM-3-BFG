@@ -19,6 +19,14 @@ endif()
 option(STANDALONE
 		"Skip DOOM-3-BFG base/ folder and use content/ instead" OFF)
 
+option(RBDOOM_IMMERSIVE_MOVEMENT "Enable immersive single-player movement and weapon poses" OFF)
+option(RBDOOM_HEADPHONE_AUDIO "Enable OpenAL Soft headphone spatial audio controls" OFF)
+foreach(feature RBDOOM_IMMERSIVE_MOVEMENT RBDOOM_HEADPHONE_AUDIO)
+    if(${feature})
+        add_compile_definitions(${feature})
+    endif()
+endforeach()
+
 option(RBDOOM_IMMERSIVE_HUD "Enable single-player held aim and Immersive HUD" OFF)
 if(RBDOOM_IMMERSIVE_HUD)
     add_compile_definitions(RBDOOM_IMMERSIVE_HUD)

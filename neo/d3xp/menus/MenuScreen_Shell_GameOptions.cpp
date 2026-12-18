@@ -53,7 +53,7 @@ void idMenuScreen_Shell_GameOptions::Initialize( idMenuHandler* data )
 
 	SetSpritePath( "menuGameOptions" );
 
-#ifdef RBDOOM_IMMERSIVE_HUD
+#if defined(RBDOOM_IMMERSIVE_HUD) || defined(RBDOOM_IMMERSIVE_MOVEMENT)
 	// The retail SWF exposes eight rows. Scroll to keep every setting reachable.
 	options = new( TAG_SWF ) idMenuWidget_SystemOptionsList();
 #else
@@ -148,6 +148,21 @@ void idMenuScreen_Shell_GameOptions::Initialize( idMenuHandler* data )
 	control->SetupEvents( DEFAULT_REPEAT_TIME, options->GetChildren().Num() );
 	control->AddEventAction( WIDGET_EVENT_PRESS ).Set( WIDGET_ACTION_PRESS_FOCUSED, options->GetChildren().Num() );
 	options->AddChild( control );
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+
+	const char* labels[] = { "Slow Walk", "Quiet Crouch", "Relax Weapon Pose while walking", "Weapon Lowering Time" };
+	for( int i = 0; i < int( sizeof( labels ) / sizeof( labels[0] ) ); ++i )
+	{
+		control = new( TAG_SWF ) idMenuWidget_ControlButton();
+		const int field = idMenuDataSource_GameSettings::GAME_FIELD_SLOW_WALK + i;
+		control->SetOptionType( field == idMenuDataSource_GameSettings::GAME_FIELD_LOWER_TIME ? OPTION_SLIDER_TEXT : OPTION_SLIDER_TOGGLE );
+		control->SetLabel( labels[i] );
+		control->SetDataSource( &systemData, field );
+		control->SetupEvents( DEFAULT_REPEAT_TIME, options->GetChildren().Num() );
+		control->AddEventAction( WIDGET_EVENT_PRESS ).Set( WIDGET_ACTION_PRESS_FOCUSED, options->GetChildren().Num() );
+		options->AddChild( control );
+	}
+#endif
 
 	options->AddEventAction( WIDGET_EVENT_SCROLL_DOWN ).Set( new( TAG_SWF ) idWidgetActionHandler( options, WIDGET_ACTION_EVENT_SCROLL_DOWN_START_REPEATER, WIDGET_EVENT_SCROLL_DOWN ) );
 	options->AddEventAction( WIDGET_EVENT_SCROLL_UP ).Set( new( TAG_SWF ) idWidgetActionHandler( options, WIDGET_ACTION_EVENT_SCROLL_UP_START_REPEATER, WIDGET_EVENT_SCROLL_UP ) );
@@ -318,6 +333,12 @@ extern idCVar in_alwaysRun;
 extern idCVar g_checkpoints;
 extern idCVar ng_classicFlashlight;
 extern idCVar g_muzzleFlash;
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+extern idCVar g_slowWalk;
+extern idCVar g_quietCrouch;
+extern idCVar g_relaxWeapon;
+extern idCVar g_weaponLowerTime;
+#endif
 #ifdef RBDOOM_IMMERSIVE_HUD
 extern idCVar g_immersiveHUD;
 #endif
@@ -348,6 +369,12 @@ void idMenuScreen_Shell_GameOptions::idMenuDataSource_GameSettings::LoadData()
 	fields[ GAME_FIELD_ALWAYS_SPRINT ].SetBool( in_alwaysRun.GetBool() );
 	fields[ GAME_FIELD_CLASSIC_FLASHLIGHT ].SetBool( ng_classicFlashlight.GetBool() );
 	fields[ GAME_FIELD_MUZZLE_FLASHES ].SetBool( g_muzzleFlash.GetBool() );
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+	fields[ GAME_FIELD_SLOW_WALK ].SetBool( g_slowWalk.GetBool() );
+	fields[ GAME_FIELD_QUIET_CROUCH ].SetBool( g_quietCrouch.GetBool() );
+	fields[ GAME_FIELD_RELAX_WEAPON ].SetBool( g_relaxWeapon.GetBool() );
+	fields[ GAME_FIELD_LOWER_TIME ].SetInteger( g_weaponLowerTime.GetInteger() );
+#endif
 #ifdef RBDOOM_IMMERSIVE_HUD
 	fields[ GAME_FIELD_IMMERSIVE_HUD ].SetBool( g_immersiveHUD.GetBool() );
 #endif
@@ -372,6 +399,12 @@ void idMenuScreen_Shell_GameOptions::idMenuDataSource_GameSettings::CommitData()
 	in_alwaysRun.SetBool( fields[ GAME_FIELD_ALWAYS_SPRINT ].ToBool() );
 	ng_classicFlashlight.SetBool( fields[ GAME_FIELD_CLASSIC_FLASHLIGHT ].ToBool() );
 	g_muzzleFlash.SetBool( fields[ GAME_FIELD_MUZZLE_FLASHES ].ToBool() );
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+	g_slowWalk.SetBool( fields[ GAME_FIELD_SLOW_WALK ].ToBool() );
+	g_quietCrouch.SetBool( fields[ GAME_FIELD_QUIET_CROUCH ].ToBool() );
+	g_relaxWeapon.SetBool( fields[ GAME_FIELD_RELAX_WEAPON ].ToBool() );
+	g_weaponLowerTime.SetInteger( fields[ GAME_FIELD_LOWER_TIME ].ToInteger() );
+#endif
 #ifdef RBDOOM_IMMERSIVE_HUD
 	g_immersiveHUD.SetBool( fields[ GAME_FIELD_IMMERSIVE_HUD ].ToBool() );
 #endif
@@ -389,6 +422,14 @@ idMenuScreen_Shell_GameOptions::idMenuDataSource_AudioSettings::AdjustField
 */
 void idMenuScreen_Shell_GameOptions::idMenuDataSource_GameSettings::AdjustField( const int fieldIndex, const int adjustAmount )
 {
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+	if( fieldIndex == GAME_FIELD_LOWER_TIME )
+	{
+		const int seconds = fields[ fieldIndex ].ToInteger() + adjustAmount;
+		fields[ fieldIndex ].SetInteger( seconds > 10 ? 1 : seconds < 1 ? 10 : seconds );
+		return;
+	}
+#endif
 	if( fieldIndex == GAME_FIELD_FOV )
 	{
 		fields[ fieldIndex ].SetInteger( idMath::ClampInt( MIN_FOV, MAX_FOV, fields[ fieldIndex ].ToInteger() + adjustAmount * 5 ) );
@@ -446,6 +487,13 @@ bool idMenuScreen_Shell_GameOptions::idMenuDataSource_GameSettings::IsDataChange
 	if( fields[ GAME_FIELD_IMMERSIVE_HUD ].ToBool() != originalFields[ GAME_FIELD_IMMERSIVE_HUD ].ToBool() )
 	{
 		return true;
+	}
+#endif
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+	if( fields[ GAME_FIELD_LOWER_TIME ].ToInteger() != originalFields[ GAME_FIELD_LOWER_TIME ].ToInteger() ) return true;
+	for( int i = GAME_FIELD_SLOW_WALK; i <= GAME_FIELD_RELAX_WEAPON; ++i )
+	{
+		if( fields[i].ToBool() != originalFields[i].ToBool() ) return true;
 	}
 #endif
 	if( fields[ GAME_FIELD_MUZZLE_FLASHES ].ToBool() != originalFields[ GAME_FIELD_MUZZLE_FLASHES ].ToBool() )

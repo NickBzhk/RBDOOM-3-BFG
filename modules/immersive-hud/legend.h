@@ -2,6 +2,9 @@
 #include "hints.h"
 #include "policy.h"
 #include "renderer/Font.h"
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+extern idCVar g_slowWalk;
+#endif
 
 namespace immersive
 {
@@ -25,14 +28,17 @@ inline float hintText( idFont* font, const idStr& text, float scale, float x, fl
 inline void drawHint( Hint hint, float alpha )
 {
 	const bool aim = hint == Hint::Aim;
-	const keyBindings_t keys = idKeyInput::KeyBindingsFromBinding( aim ? "_zoom" : "hudPeek", true, true );
+	const bool walk = hint == Hint::Walk;
+	const char* binding = walk ? "slowWalk" : ( aim ? "_zoom" : "hudPeek" );
+	const keyBindings_t keys = idKeyInput::KeyBindingsFromBinding( binding, true, true );
 	idStr labels[2];
 	int count = 0;
 	if( !keys.keyboard.IsEmpty() ) labels[count++] = keys.keyboard;
 	if( !keys.mouse.IsEmpty() ) labels[count++] = keys.mouse;
 	if( !count && !keys.gamepad.IsEmpty() ) labels[count++] = keys.gamepad;
-	const idStr action = count ? ( aim ? "Hold to aim" : "Show HUD" ) :
-		( aim ? "Bind Aim in Controls" : "Bind Show HUD in Controls" );
+	const char* actionName = walk ? "Toggle slow walk" : ( aim ? "Hold to aim" : "Show HUD" );
+	const char* unbound = walk ? "Bind Slow Walk in Controls" : ( aim ? "Bind Aim in Controls" : "Bind Show HUD in Controls" );
+	const idStr action = count ? actionName : unbound;
 
 	const float screenW = renderSystem->GetVirtualWidth();
 	const float screenH = renderSystem->GetVirtualHeight();
@@ -102,6 +108,17 @@ inline void updateHint( idPlayer& player, bool fading )
 		if( now - playback.eligibleSince < 350 ) return;
 		playback.active = static_cast<Hint>( state.GetInt( "fork_hint_pending" ) );
 		state.Delete( "fork_hint_pending" );
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+		if( playback.active == Hint::Hud && g_slowWalk.GetBool() )
+		{
+			state.SetInt( "fork_hint_pending", static_cast<int>( Hint::Walk ) );
+		}
+		else if( playback.active == Hint::Walk && !g_slowWalk.GetBool() )
+		{
+			playback = {};
+			return;
+		}
+#endif
 		state.SetBool( "fork_hint_shown", true );
 	}
 	if( playback.lastFrame >= 0 ) playback.elapsed += Max( 0, now - playback.lastFrame );

@@ -293,6 +293,12 @@ void idCmdSystemLocal::Exec_f( const idCmdArgs& args )
 		cmdSystemLocal.BufferCommandText( CMD_EXEC_INSERT, immersive::defaults );
 	}
 #endif
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+	if( filename.Icmp( "default.cfg" ) == 0 )
+	{
+		cmdSystemLocal.BufferCommandText( CMD_EXEC_INSERT, "bind X slowWalk\n" );
+	}
+#endif
 	cmdSystemLocal.BufferCommandText( CMD_EXEC_INSERT, f );
 
 	fileSystem->FreeFile( f );

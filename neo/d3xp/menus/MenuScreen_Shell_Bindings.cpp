@@ -48,6 +48,9 @@ static bindInfo_t keyboardBinds[] =
 	{ "#str_02107",	"_right"								},	// TURN RIGHT
 	{ "#str_02109",	"_speed"								},	// SPRINT
 
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+	{ "Slow Walk", "slowWalk" },
+#endif
 	{ "#str_02095",			""								},	// HEADING
 	{ "#str_02112",	"_attack"								},	// ATTACK
 #ifdef RBDOOM_IMMERSIVE_HUD

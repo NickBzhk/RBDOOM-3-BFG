@@ -37,6 +37,9 @@ extern idCVar r_antiAliasing;
 extern idCVar r_useFilmicPostFX;
 extern idCVar r_swapInterval;
 extern idCVar s_volume_dB;
+#ifdef RBDOOM_HEADPHONE_AUDIO
+extern idCVar s_headphoneHRTF;
+#endif
 extern idCVar r_exposure; // RB: use this to control HDR exposure or brightness in LDR mode
 extern idCVar r_lightScale;
 extern idCVar r_useSSR;
@@ -191,6 +194,16 @@ void idMenuScreen_Shell_SystemOptions::Initialize( idMenuHandler* data )
 	control->SetupEvents( 2, options->GetChildren().Num() );
 	control->AddEventAction( WIDGET_EVENT_PRESS ).Set( WIDGET_ACTION_COMMAND, idMenuDataSource_SystemSettings::SYSTEM_FIELD_VOLUME );
 	options->AddChild( control );
+#ifdef RBDOOM_HEADPHONE_AUDIO
+
+	control = new( TAG_SWF ) idMenuWidget_ControlButton();
+	control->SetOptionType( OPTION_SLIDER_TEXT );
+	control->SetLabel( "Headphone Spatial Audio" );
+	control->SetDataSource( &systemData, idMenuDataSource_SystemSettings::SYSTEM_FIELD_HRTF );
+	control->SetupEvents( DEFAULT_REPEAT_TIME, options->GetChildren().Num() );
+	control->AddEventAction( WIDGET_EVENT_PRESS ).Set( WIDGET_ACTION_COMMAND, idMenuDataSource_SystemSettings::SYSTEM_FIELD_HRTF );
+	options->AddChild( control );
+#endif
 
 	options->AddEventAction( WIDGET_EVENT_SCROLL_DOWN ).Set( new( TAG_SWF ) idWidgetActionHandler( options, WIDGET_ACTION_EVENT_SCROLL_DOWN_START_REPEATER, WIDGET_EVENT_SCROLL_DOWN ) );
 	options->AddEventAction( WIDGET_EVENT_SCROLL_UP ).Set( new( TAG_SWF ) idWidgetActionHandler( options, WIDGET_ACTION_EVENT_SCROLL_UP_START_REPEATER, WIDGET_EVENT_SCROLL_UP ) );
@@ -442,6 +455,9 @@ void idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::LoadData
 	originalVsync = r_swapInterval.GetInteger();
 	originalBrightness = r_exposure.GetFloat();
 	originalVolume = s_volume_dB.GetFloat();
+#ifdef RBDOOM_HEADPHONE_AUDIO
+	originalHRTF = s_headphoneHRTF.GetBool();
+#endif
 	// RB begin
 	originalRenderMode = r_renderMode.GetInteger();
 	originalAmbientBrightness = r_forceAmbient.GetFloat();
@@ -496,6 +512,12 @@ idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::CommitData
 */
 void idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::CommitData()
 {
+#ifdef RBDOOM_HEADPHONE_AUDIO
+	if( originalHRTF != s_headphoneHRTF.GetBool() )
+	{
+		cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "s_restart\n" );
+	}
+#endif
 	cvarSystem->SetModifiedFlags( CVAR_ARCHIVE );
 }
 
@@ -680,6 +702,11 @@ void idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::AdjustFi
 			r_lightScale.SetFloat( LinearAdjust( clamped, 0.0f, 100.0f, 2.0f, 4.0f ) );
 			break;
 		}
+#ifdef RBDOOM_HEADPHONE_AUDIO
+		case SYSTEM_FIELD_HRTF:
+			s_headphoneHRTF.SetBool( !s_headphoneHRTF.GetBool() );
+			break;
+#endif
 		case SYSTEM_FIELD_VOLUME:
 		{
 			const float percent = 100.0f * Square( 1.0f - ( s_volume_dB.GetFloat() / DB_SILENCE ) );
@@ -871,6 +898,10 @@ idSWFScriptVar idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings
 		case SYSTEM_FIELD_BRIGHTNESS:
 			return LinearAdjust( r_exposure.GetFloat(), 0.0f, 1.0f, 0.0f, 100.0f );
 
+#ifdef RBDOOM_HEADPHONE_AUDIO
+		case SYSTEM_FIELD_HRTF:
+			return s_headphoneHRTF.GetBool() ? "#str_swf_enabled" : "#str_swf_disabled";
+#endif
 		case SYSTEM_FIELD_VOLUME:
 		{
 			return 100.0f * Square( 1.0f - ( s_volume_dB.GetFloat() / DB_SILENCE ) );
@@ -941,6 +972,9 @@ bool idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::IsDataCh
 		return true;
 	}
 
+#ifdef RBDOOM_HEADPHONE_AUDIO
+	if( originalHRTF != s_headphoneHRTF.GetBool() ) return true;
+#endif
 	if( originalVolume != s_volume_dB.GetFloat() )
 	{
 		return true;

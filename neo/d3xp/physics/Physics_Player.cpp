@@ -30,6 +30,9 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "../Game_local.h"
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+extern idCVar g_quietCrouch;
+#endif
 
 CLASS_DECLARATION( idPhysics_Actor, idPhysics_Player )
 END_CLASS
@@ -526,6 +529,13 @@ void idPhysics_Player::Friction()
 			if( !( current.movementFlags & PMF_TIME_KNOCKBACK ) )
 			{
 				control = speed < PM_STOPSPEED ? PM_STOPSPEED : speed;
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+				// At 60 units/s the stock friction floor cancels all ground acceleration.
+				if( IsCrouching() && g_quietCrouch.GetBool() && !common->IsMultiplayer() )
+				{
+					control = Max( speed, Min( PM_STOPSPEED, playerSpeed ) );
+				}
+#endif
 				drop += control * PM_FRICTION * frametime;
 			}
 		}

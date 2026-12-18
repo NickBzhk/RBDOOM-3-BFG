@@ -30,6 +30,9 @@ If you have questions concerning this license or the applicable additional terms
 #include "precompiled.h"
 #pragma hdrstop
 #include "../snd_local.h"
+#ifdef RBDOOM_HEADPHONE_AUDIO
+#include "../../../modules/headphone-audio/context.h"
+#endif
 #if defined(USE_DOOMCLASSIC)
 	#include "../../../doomclassic/doom/i_sound.h"
 #endif
@@ -179,7 +182,11 @@ void idSoundHardware_OpenAL::Init()
 		return;
 	}
 
+#ifdef RBDOOM_HEADPHONE_AUDIO
+	openalContext = headphone::createContext( openalDevice );
+#else
 	openalContext = alcCreateContext( openalDevice, NULL );
+#endif
 	if( alcMakeContextCurrent( openalContext ) == 0 )
 	{
 		common->FatalError( "idSoundHardware_OpenAL::Init: alcMakeContextCurrent( %p) failed\n", openalContext );

@@ -30,6 +30,13 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "Game_local.h"
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+#include "../../modules/immersive-movement/game.h"
+idCVar g_slowWalk( "g_slowWalk", "1", CVAR_GAME | CVAR_ARCHIVE | CVAR_BOOL | CVAR_NOCHEAT, "Allow toggling slow walk" );
+idCVar g_quietCrouch( "g_quietCrouch", "1", CVAR_GAME | CVAR_ARCHIVE | CVAR_BOOL | CVAR_NOCHEAT, "Use quiet crouched movement" );
+idCVar g_weaponLowerTime( "g_weaponLowerTime", "5", CVAR_GAME | CVAR_ARCHIVE | CVAR_INTEGER | CVAR_NOCHEAT, "Seconds to lower the weapon while walking", 1, 10 );
+idCVar g_relaxWeapon( "g_relaxWeapon", "1", CVAR_GAME | CVAR_ARCHIVE | CVAR_BOOL | CVAR_NOCHEAT, "Relax the weapon pose during slow walk" );
+#endif
 #ifdef RBDOOM_IMMERSIVE_HUD
 #include "../../modules/immersive-hud/game.h"
 #include "../../modules/immersive-hud/hints.h"
@@ -1760,6 +1767,9 @@ idPlayer::Init
 */
 void idPlayer::Init()
 {
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+	forkMotion::state = {};
+#endif
 #ifdef RBDOOM_IMMERSIVE_HUD
 	immersive::peekStart = -1;
 	immersive::playback = {};
@@ -2603,6 +2613,9 @@ idPlayer::Restore
 */
 void idPlayer::Restore( idRestoreGame* savefile )
 {
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+	forkMotion::state = {};
+#endif
 #ifdef RBDOOM_IMMERSIVE_HUD
 	immersive::peekStart = -1;
 	immersive::playback = {};
@@ -7082,8 +7095,25 @@ void idPlayer::BobCycle( const idVec3& pushVelocity )
 		{
 			// vary the bobbing based on the speed of the player
 			bobmove = pm_walkbob.GetFloat() * ( 1.0f - bobFrac ) + pm_runbob.GetFloat() * bobFrac;
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+			if( forkMotion::slow() && bobFrac == 0 ) bobmove *= forkMotion::walkRate;
+#endif
 		}
 
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+		if( physicsObj.IsCrouching() && forkMotion::quiet() )
+		{
+			// Integrate horizontal speed relative to moving floors. One half-cycle per step.
+			const float distance = Min( 47.0f, xyspeed * MS2SEC( gameLocal.time - gameLocal.previousTime ) );
+			if( forkMotion::state.step( distance ) )
+			{
+				bobCycle ^= 128;
+				forkMotion::crouchStep( *this );
+			}
+			bobCycle = ( bobCycle & 128 ) | int( forkMotion::state.stride * 128 / forkMotion::crouchDistance );
+			bobmove = 0;
+		}
+#endif
 		// check for footstep / splash sounds
 		old = bobCycle;
 		bobCycle = ( int )( old + bobmove * ( gameLocal.time - gameLocal.previousTime ) ) & 255;
@@ -7158,6 +7188,18 @@ void idPlayer::BobCycle( const idVec3& pushVelocity )
 
 	// add bob height after any movement smoothing
 	bob = bobfracsin * xyspeed * pm_bobup.GetFloat();
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+	if( physicsObj.IsCrouching() && forkMotion::quiet() )
+	{
+		viewBobAngles *= 0.15f;
+		bob *= 0.15f;
+	}
+	else
+	{
+		forkMotion::state.stride = 0;
+		if( forkMotion::slow() && bobFrac == 0 ) bob *= 0.7f;
+	}
+#endif
 	if( bob > 6 )
 	{
 		bob = 6;
@@ -8028,6 +8070,9 @@ void idPlayer::AdjustSpeed()
 			stamina = pm_stamina.GetFloat();
 		}
 		speed = pm_walkspeed.GetFloat();
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+		if( forkMotion::slow() ) speed = Min( speed, 95.0f );
+#endif
 #ifdef RBDOOM_IMMERSIVE_HUD
 		if( !common->IsMultiplayer() && ( usercmd.buttons & BUTTON_ZOOM ) )
 		{
@@ -8044,7 +8089,11 @@ void idPlayer::AdjustSpeed()
 		speed *= 0.33f;
 	}
 
-	physicsObj.SetSpeed( speed, pm_crouchspeed.GetFloat() );
+	float crouchSpeed = pm_crouchspeed.GetFloat();
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+	if( forkMotion::quiet() ) crouchSpeed = Min( crouchSpeed, 60.0f );
+#endif
+	physicsObj.SetSpeed( speed, crouchSpeed );
 }
 
 /*
@@ -9197,6 +9246,9 @@ void idPlayer::Think()
 		{
 			UpdateConditions();
 			UpdateAnimState();
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+			forkMotion::pace( animator.CurrentAnim( ANIMCHANNEL_LEGS ), !AI_RUN && !AI_CROUCH );
+#endif
 			CheckBlink();
 		}
 
@@ -10588,6 +10640,9 @@ void idPlayer::CalculateViewWeaponPos( idVec3& origin, idMat3& axis )
 	angles.roll		= scale * bobfracsin * 0.005f;
 	angles.yaw		= scale * bobfracsin * 0.01f;
 	angles.pitch	= xyspeed * bobfracsin * 0.005f;
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+	if( physicsObj.IsCrouching() && forkMotion::quiet() ) angles *= 0.15f;
+#endif
 
 	// gun angles from turning
 	if( common->IsMultiplayer() )

@@ -2,7 +2,7 @@
 
 namespace immersive
 {
-enum class Hint { None, Hud, Aim };
+enum class Hint { None, Hud, Aim, Walk };
 
 inline bool onMap( const char* expected )
 {

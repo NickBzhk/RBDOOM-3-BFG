@@ -202,6 +202,12 @@ bool idPlayerProfile::Serialize( idSerializer& ser )
 				ser.SerializeString( bind );
 				idKeyInput::SetBinding( i, bind.c_str() );
 			}
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+			if( !cvarDict.FindKey( "g_slowWalk" ) && !*idKeyInput::GetBinding( K_X ) && !idKeyInput::NumBinds( "slowWalk" ) )
+			{
+				idKeyInput::SetBinding( K_X, "slowWalk" );
+			}
+#endif
 #ifdef RBDOOM_IMMERSIVE_HUD
 			immersive::upgradeBindings( cvarDict );
 #endif

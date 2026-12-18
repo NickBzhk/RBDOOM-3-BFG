@@ -30,6 +30,9 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "Game_local.h"
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+#include "../../modules/immersive-movement/weapon.h"
+#endif
 #ifdef RBDOOM_IMMERSIVE_HUD
 #include "../../modules/immersive-hud/game.h"
 #endif
@@ -1527,6 +1530,9 @@ void idWeapon::UpdateFlashPosition()
 #ifdef RBDOOM_IMMERSIVE_HUD
 	muzzleFlash.origin += immersive::pose( owner, weaponDef, playerViewAxis, isPlayerFlashlight );
 #endif
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+	forkMotion::transform( weaponDef, isPlayerFlashlight, viewWeaponOrigin, playerViewAxis, muzzleFlash.origin, muzzleFlash.axis );
+#endif
 
 	if( isPlayerFlashlight )
 	{
@@ -2667,6 +2673,13 @@ void idWeapon::PresentWeapon( bool showViewModel )
 	GetPhysics()->SetAxis( viewWeaponAxis );
 	UpdateVisuals();
 
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+	if( !isPlayerFlashlight )
+	{
+		forkMotion::updateWeapon( owner, weaponDef, showViewModel && !hide && !disabled && ( status == WP_READY || status == WP_OUTOFAMMO ),
+								 playerViewOrigin, playerViewAxis );
+	}
+#endif
 	// update the weapon script
 	UpdateScript();
 
@@ -2687,6 +2700,9 @@ void idWeapon::PresentWeapon( bool showViewModel )
 #ifdef RBDOOM_IMMERSIVE_HUD
 		// Move the submitted model only. Keep gameplay and projectile origins unchanged.
 		renderEntity.origin += immersive::pose( owner, weaponDef, playerViewAxis, isPlayerFlashlight );
+#endif
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+		forkMotion::transform( weaponDef, isPlayerFlashlight, viewWeaponOrigin, playerViewAxis, renderEntity.origin, renderEntity.axis );
 #endif
 		Present();
 	}
@@ -2737,6 +2753,9 @@ void idWeapon::PresentWeapon( bool showViewModel )
 		// spit out a particle
 #ifdef RBDOOM_IMMERSIVE_HUD
 		muzzleOrigin += immersive::pose( owner, weaponDef, playerViewAxis, isPlayerFlashlight );
+#endif
+#ifdef RBDOOM_IMMERSIVE_MOVEMENT
+		forkMotion::transform( weaponDef, isPlayerFlashlight, viewWeaponOrigin, playerViewAxis, muzzleOrigin, muzzleAxis );
 #endif
 		if( !gameLocal.smokeParticles->EmitSmoke( weaponSmoke, weaponSmokeStartTime, gameLocal.random.RandomFloat(), muzzleOrigin, muzzleAxis, timeGroup /*_D3XP*/ ) )
 		{
