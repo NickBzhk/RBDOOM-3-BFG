@@ -36,6 +36,8 @@ The [input table](../neo/framework/UsercmdGen.cpp) already maps `_zoom` to a hel
 
 ## 2. Movement, audio and weapon handling
 
+Preview builds now include [movement and weapon handling](../modules/immersive-movement/README.md) and [headphone audio](../modules/headphone-audio/README.md). The movement options and HRTF default to enabled. The wall response is independent of the slow walk pose. The timing control changes the lowering duration only. Player shadows, tempo and display shortcuts remain separate proposals.
+
 | Legacy behavior | Port and acceptance check |
 | --- | --- |
 | Slow walk and bob | Separate walk toggle (legacy X, 95 vs 175) with scaled bob and slower footstep animation. Check cadence against movement, aim, crouch and unchanged sprint. |

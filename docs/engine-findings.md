@@ -24,6 +24,10 @@ A fresh profile may execute default.cfg twice. Expansion initialization can undo
 
 The Game Options movie has eight visible rows. Use the scrolling system options list and select by data source field so inserting a control does not redirect a neighboring setting. On macOS with a Russian layout the English SWF displayed asterisks for letters. The fork falls back to physical key names. Verify the [menu and bindings](../modules/immersive-hud/README.md) after restarting the game.
 
+## Crouch speed can stall below the configured cap
+
+In the Apple Silicon test room, a crouch cap of 60 produced about 10 units/s. The minimum ground friction (100 × 6) cancelled the full acceleration (60 × 10). Limiting the friction floor to the active speed cap for Quiet Crouch restored approximately 60 units/s. With s_showStartSound enabled, consecutive steps were 800 ms apart at steady speed. Test with sustained input on level ground. A cvar readout alone cannot verify actual movement.
+
 ## Adding a finding
 
 Use the symptom as a heading. State the observed behavior, evidence type, conditions, relevant code, reproduction steps and remaining uncertainty. Label hypotheses explicitly. Link to the owning module for detailed results.

@@ -16,6 +16,11 @@ Compare with retail DOOM 3 BFG Edition on a clean profile. Track what this fork 
 | Held aim | Narrow the view, adjust weapon alignment and show the original reticle with the rest of the HUD hidden. | Hold MOUSE2. Rebind [Aim](../modules/immersive-hud/README.md) in Key Bindings. | Preview |
 | Immersive HUD | Hide the HUD by default and briefly reveal it on demand. | Press H or MOUSE3. Toggle [Immersive HUD](../modules/immersive-hud/README.md) in Game Options. | Preview |
 | Control hints | A small right-edge prompt shows the current bindings even with the HUD hidden. | Start Mars City and regain control, then collect the first pistol in Mars City Underground. | Preview |
+| Slow Walk | Toggle a slower pace with matching animation and bob. | Press X or rebind [Slow Walk](../modules/immersive-movement/README.md). | Preview |
+| Quiet Crouch | Quieter surface footsteps and steadier movement. | Crouch and walk. Compare Quiet Crouch in Game Options. | Preview |
+| Relaxed weapon pose | Lower a firearm in slow walk mode after a two-second pause. | Set Relax Weapon Pose while walking and Weapon Lowering Time (1–10 s) in Game Options. | Preview |
+| Wall clearance | Pull firearms back near obstacles regardless of the walk setting. | Approach a closed door with a shotgun. | Preview |
+| Headphone Spatial Audio | Request HRTF on supported devices by default. | Toggle [Headphone Spatial Audio](../modules/headphone-audio/README.md) in System. | Preview |
 | Faster texture generation | Reduce progress-check overhead when creating missing textures. | [Compare empty-cache runs](../modules/texture-progress/README.md) and generated image bytes. | Preview |
 | Faster file lookup | Reduce filesystem work when locating loose assets on POSIX systems. | [Compare cached launches](../modules/fast-lookup/README.md) with fs_fastLookup on and off. | Preview |
 
