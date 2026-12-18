@@ -27,6 +27,9 @@ If you have questions concerning this license or the applicable additional terms
 */
 
 #include "precompiled.h"
+#ifdef RBDOOM_IMMERSIVE_HUD
+#include "../../modules/immersive-hud/policy.h"
+#endif
 #pragma hdrstop
 
 idCVar joy_mergedThreshold( "joy_mergedThreshold", "1", CVAR_BOOL | CVAR_ARCHIVE, "If the thresholds aren't merged, you drift more off center" );
@@ -514,6 +517,13 @@ which makes for extremely unresponsive and jittery feel either for high-DPI mice
 	}
 */
 	
+	#ifdef RBDOOM_IMMERSIVE_HUD
+	if( toggled_zoom.on && !common->IsMultiplayer() )
+	{
+		mx *= immersive::mouseScale;
+		my *= immersive::mouseScale;
+	}
+#endif
 	mx *= sensitivity.GetFloat();
 	my *= sensitivity.GetFloat();
 

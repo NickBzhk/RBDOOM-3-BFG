@@ -27,6 +27,9 @@ If you have questions concerning this license or the applicable additional terms
 */
 
 #include "precompiled.h"
+#ifdef RBDOOM_IMMERSIVE_HUD
+#include "../../modules/immersive-hud/policy.h"
+#endif
 #pragma hdrstop
 
 #ifdef ID_RETAIL
@@ -282,6 +285,14 @@ void idCmdSystemLocal::Exec_f( const idCmdArgs& args )
 	}
 	common->Printf( "execing %s\n", args.Argv( 1 ) );
 
+#ifdef RBDOOM_IMMERSIVE_HUD
+	// INSERT prepends. Apply fork defaults after the retail script, before user overrides.
+	// This also covers the one-time expansion rebind and Restore Defaults.
+	if( filename.Icmp( "default.cfg" ) == 0 )
+	{
+		cmdSystemLocal.BufferCommandText( CMD_EXEC_INSERT, immersive::defaults );
+	}
+#endif
 	cmdSystemLocal.BufferCommandText( CMD_EXEC_INSERT, f );
 
 	fileSystem->FreeFile( f );

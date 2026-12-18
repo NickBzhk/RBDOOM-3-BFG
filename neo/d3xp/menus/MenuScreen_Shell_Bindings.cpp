@@ -50,6 +50,10 @@ static bindInfo_t keyboardBinds[] =
 
 	{ "#str_02095",			""								},	// HEADING
 	{ "#str_02112",	"_attack"								},	// ATTACK
+#ifdef RBDOOM_IMMERSIVE_HUD
+	{ "Aim", "_zoom" },
+	{ "Show HUD", "hudPeek" },
+#endif
 	{ "#str_02114",	"_impulse14"							},	// PREV. WEAPON
 	{ "#str_02113",	"_impulse15"							},	// NEXT WEAPON
 	{ "#str_02115",	"_impulse13"							},	// RELOAD

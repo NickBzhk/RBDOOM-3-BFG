@@ -28,6 +28,9 @@ If you have questions concerning this license or the applicable additional terms
 #include "precompiled.h"
 #pragma hdrstop
 #include "PlayerProfile.h"
+#ifdef RBDOOM_IMMERSIVE_HUD
+#include "../../modules/immersive-hud/bindings.h"
+#endif
 
 // After releasing a version to the market, here are limitations for compatibility:
 //	- the major version should not ever change
@@ -199,6 +202,9 @@ bool idPlayerProfile::Serialize( idSerializer& ser )
 				ser.SerializeString( bind );
 				idKeyInput::SetBinding( i, bind.c_str() );
 			}
+#ifdef RBDOOM_IMMERSIVE_HUD
+			immersive::upgradeBindings( cvarDict );
+#endif
 		}
 	}
 	else

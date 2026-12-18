@@ -301,12 +301,16 @@ idMenuHandler::Update
 */
 void idMenuHandler::Update()
 {
+	UpdateWithOpacity( 1.0f );
+}
 
+void idMenuHandler::UpdateWithOpacity( float opacity )
+{
 	PumpWidgetActionRepeater();
 
 	if( gui != NULL && gui->IsActive() )
 	{
-		gui->Render( renderSystem, Sys_Milliseconds() );
+		gui->Render( renderSystem, Sys_Milliseconds(), false, opacity );
 	}
 }
 

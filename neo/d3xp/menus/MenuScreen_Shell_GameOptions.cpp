@@ -53,7 +53,12 @@ void idMenuScreen_Shell_GameOptions::Initialize( idMenuHandler* data )
 
 	SetSpritePath( "menuGameOptions" );
 
+#ifdef RBDOOM_IMMERSIVE_HUD
+	// The retail SWF exposes eight rows. Scroll to keep every setting reachable.
+	options = new( TAG_SWF ) idMenuWidget_SystemOptionsList();
+#else
 	options = new( TAG_SWF ) idMenuWidget_DynamicList();
+#endif
 	options->SetNumVisibleOptions( NUM_GAME_OPTIONS_OPTIONS );
 	options->SetSpritePath( GetSpritePath(), "info", "options" );
 	options->SetWrappingAllowed( true );
@@ -125,6 +130,16 @@ void idMenuScreen_Shell_GameOptions::Initialize( idMenuHandler* data )
 	control->SetupEvents( DEFAULT_REPEAT_TIME, options->GetChildren().Num() );
 	control->AddEventAction( WIDGET_EVENT_PRESS ).Set( WIDGET_ACTION_PRESS_FOCUSED, options->GetChildren().Num() );
 	options->AddChild( control );
+
+#ifdef RBDOOM_IMMERSIVE_HUD
+	control = new( TAG_SWF )idMenuWidget_ControlButton();
+	control->SetOptionType( OPTION_SLIDER_TOGGLE );
+	control->SetLabel( "Immersive HUD" );
+	control->SetDataSource( &systemData, idMenuDataSource_GameSettings::GAME_FIELD_IMMERSIVE_HUD );
+	control->SetupEvents( DEFAULT_REPEAT_TIME, options->GetChildren().Num() );
+	control->AddEventAction( WIDGET_EVENT_PRESS ).Set( WIDGET_ACTION_PRESS_FOCUSED, options->GetChildren().Num() );
+	options->AddChild( control );
+#endif
 
 	control = new( TAG_SWF )idMenuWidget_ControlButton();
 	control->SetOptionType( OPTION_SLIDER_TOGGLE );
@@ -265,11 +280,11 @@ bool idMenuScreen_Shell_GameOptions::HandleAction( idWidgetAction& action, const
 
 			if( selectionIndex != options->GetFocusIndex() )
 			{
-				options->SetViewIndex( options->GetViewOffset() + selectionIndex );
+				options->SetViewIndex( selectionIndex );
 				options->SetFocusIndex( selectionIndex );
 			}
 
-			systemData.AdjustField( selectionIndex, 1 );
+			systemData.AdjustField( options->GetChildByIndex( selectionIndex ).GetDataSourceFieldIndex(), 1 );
 			options->Update();
 
 			return true;
@@ -281,7 +296,7 @@ bool idMenuScreen_Shell_GameOptions::HandleAction( idWidgetAction& action, const
 				int selectionIndex = parms[3].ToInteger();
 				if( selectionIndex != options->GetFocusIndex() )
 				{
-					options->SetViewIndex( options->GetViewOffset() + selectionIndex );
+					options->SetViewIndex( selectionIndex );
 					options->SetFocusIndex( selectionIndex );
 				}
 			}
@@ -303,6 +318,9 @@ extern idCVar in_alwaysRun;
 extern idCVar g_checkpoints;
 extern idCVar ng_classicFlashlight;
 extern idCVar g_muzzleFlash;
+#ifdef RBDOOM_IMMERSIVE_HUD
+extern idCVar g_immersiveHUD;
+#endif
 
 /*
 ========================
@@ -330,6 +348,9 @@ void idMenuScreen_Shell_GameOptions::idMenuDataSource_GameSettings::LoadData()
 	fields[ GAME_FIELD_ALWAYS_SPRINT ].SetBool( in_alwaysRun.GetBool() );
 	fields[ GAME_FIELD_CLASSIC_FLASHLIGHT ].SetBool( ng_classicFlashlight.GetBool() );
 	fields[ GAME_FIELD_MUZZLE_FLASHES ].SetBool( g_muzzleFlash.GetBool() );
+#ifdef RBDOOM_IMMERSIVE_HUD
+	fields[ GAME_FIELD_IMMERSIVE_HUD ].SetBool( g_immersiveHUD.GetBool() );
+#endif
 	originalFields = fields;
 }
 
@@ -351,6 +372,9 @@ void idMenuScreen_Shell_GameOptions::idMenuDataSource_GameSettings::CommitData()
 	in_alwaysRun.SetBool( fields[ GAME_FIELD_ALWAYS_SPRINT ].ToBool() );
 	ng_classicFlashlight.SetBool( fields[ GAME_FIELD_CLASSIC_FLASHLIGHT ].ToBool() );
 	g_muzzleFlash.SetBool( fields[ GAME_FIELD_MUZZLE_FLASHES ].ToBool() );
+#ifdef RBDOOM_IMMERSIVE_HUD
+	g_immersiveHUD.SetBool( fields[ GAME_FIELD_IMMERSIVE_HUD ].ToBool() );
+#endif
 
 	cvarSystem->SetModifiedFlags( CVAR_ARCHIVE );
 
@@ -418,6 +442,12 @@ bool idMenuScreen_Shell_GameOptions::idMenuDataSource_GameSettings::IsDataChange
 		return true;
 	}
 
+#ifdef RBDOOM_IMMERSIVE_HUD
+	if( fields[ GAME_FIELD_IMMERSIVE_HUD ].ToBool() != originalFields[ GAME_FIELD_IMMERSIVE_HUD ].ToBool() )
+	{
+		return true;
+	}
+#endif
 	if( fields[ GAME_FIELD_MUZZLE_FLASHES ].ToBool() != originalFields[ GAME_FIELD_MUZZLE_FLASHES ].ToBool() )
 	{
 		return true;

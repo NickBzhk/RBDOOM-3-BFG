@@ -37,6 +37,9 @@ Worldspawn class.  Each map has one worldspawn which handles global spawnargs.
 #pragma hdrstop
 
 #include "Game_local.h"
+#ifdef RBDOOM_IMMERSIVE_HUD
+#include "../../modules/immersive-hud/hints.h"
+#endif
 
 
 const idEventDef EV_PlayBackgroundMusic( "<playBackgroundMusic>", NULL );
@@ -68,6 +71,9 @@ void idWorldspawn::Spawn()
 
 	assert( gameLocal.world == NULL );
 	gameLocal.world = this;
+#ifdef RBDOOM_IMMERSIVE_HUD
+	immersive::queueHint( immersive::Hint::Hud );
+#endif
 
 	g_gravity.SetFloat( spawnArgs.GetFloat( "gravity", va( "%f", DEFAULT_GRAVITY ) ) );
 

@@ -38,7 +38,11 @@ idMenuHandler_HUD::Update
 */
 void idMenuHandler_HUD::Update()
 {
+	Update( 1.0f );
+}
 
+void idMenuHandler_HUD::Update( float opacity, cursorState_t onlyCursor )
+{
 	if( gui == NULL || !gui->IsActive() )
 	{
 		return;
@@ -92,7 +96,28 @@ void idMenuHandler_HUD::Update()
 
 	}
 
-	idMenuHandler::Update();
+	if( onlyCursor != CURSOR_NONE )
+	{
+		idMenuScreen_HUD* hud = GetHud();
+		if( player && hud )
+		{
+			hud->SetCursorState( player, CURSOR_TALK, 0 );
+			hud->SetCursorState( player, CURSOR_ITEM, 0 );
+			hud->SetCursorState( player, CURSOR_GRABBER, onlyCursor == CURSOR_GRABBER );
+			hud->SetCursorState( player, CURSOR_IN_COMBAT, onlyCursor == CURSOR_IN_COMBAT );
+			hud->UpdateCursorState();
+			const char* name = onlyCursor == CURSOR_GRABBER ? "crosshairGrabber" : "crosshairCombat";
+			if( idSWFSpriteInstance* cursor = gui->GetRootObject().GetNestedSprite( "_center", name ) )
+			{
+				gui->Render( renderSystem, Sys_Milliseconds(), false, opacity, cursor );
+			}
+		}
+		return;
+	}
+	if( opacity > 0.0f )
+	{
+		UpdateWithOpacity( opacity );
+	}
 }
 
 /*

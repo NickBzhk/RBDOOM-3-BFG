@@ -296,6 +296,7 @@ public:
 	}
 
 protected:
+	void UpdateWithOpacity( float opacity );
 
 	bool						scrollingMenu;
 	int							scrollCounter;
@@ -557,6 +558,7 @@ public:
 	virtual void			Initialize( const char* swfFile, idSoundWorld* sw );
 	virtual idMenuScreen* 	GetMenuScreen( int index );
 
+	void Update( float opacity, cursorState_t onlyCursor = CURSOR_NONE );
 	idMenuScreen_HUD* 		GetHud();
 	void					ShowTip( const char* title, const char* tip, bool autoHide );
 	void					HideTip();

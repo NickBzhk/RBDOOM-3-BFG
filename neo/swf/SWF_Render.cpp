@@ -85,7 +85,7 @@ void idSWF::DrawStretchPic( const idVec4& topLeft, const idVec4& topRight, const
 idSWF::Render
 ========================
 */
-void idSWF::Render( idRenderSystem* gui, int time, bool isSplitscreen )
+void idSWF::Render( idRenderSystem* gui, int time, bool isSplitscreen, float opacity, const idSWFSpriteInstance* onlySprite )
 {
 	if( !IsLoaded() )
 	{
@@ -143,6 +143,7 @@ void idSWF::Render( idRenderSystem* gui, int time, bool isSplitscreen )
 
 	swfRenderState_t renderState;
 	renderState.stereoDepth = ( stereoDepthType_t )mainspriteInstance->GetStereoDepth();
+	renderState.cxf.mul.w = opacity;
 	renderState.matrix.xx = scale;
 	renderState.matrix.yy = scale;
 	renderState.matrix.tx = 0.5f * ( sysWidth - ( frameWidth * scale ) );
@@ -152,9 +153,9 @@ void idSWF::Render( idRenderSystem* gui, int time, bool isSplitscreen )
 
 	scaleToVirtual.Set( ( float )renderSystem->GetVirtualWidth() / sysWidth, ( float )renderSystem->GetVirtualHeight() / sysHeight );
 
-	RenderSprite( gui, mainspriteInstance, renderState, time, isSplitscreen );
+	RenderSprite( gui, mainspriteInstance, renderState, time, isSplitscreen, onlySprite );
 
-	if( blackbars )
+	if( !onlySprite && blackbars )
 	{
 		float barWidth = renderState.matrix.tx + 0.5f;
 		float barHeight = renderState.matrix.ty + 0.5f;
@@ -172,7 +173,7 @@ void idSWF::Render( idRenderSystem* gui, int time, bool isSplitscreen )
 		}
 	}
 
-	if( isMouseInClientArea && ( mouseEnabled && useMouse ) && ( InhibitControl() || ( !InhibitControl() && !useInhibtControl ) ) )
+	if( !onlySprite && isMouseInClientArea && ( mouseEnabled && useMouse ) && ( InhibitControl() || ( !InhibitControl() && !useInhibtControl ) ) )
 	{
 		gui->SetGLState( GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA );
 		gui->SetColor( idVec4( 1.0f, 1.0f, 1.0f, 1.0f ) );
@@ -223,7 +224,7 @@ void idSWF::RenderMask( idRenderSystem* gui, const swfDisplayEntry_t* mask, cons
 idSWF::RenderSprite
 ========================
 */
-void idSWF::RenderSprite( idRenderSystem* gui, idSWFSpriteInstance* spriteInstance, const swfRenderState_t& renderState, int time, bool isSplitscreen )
+void idSWF::RenderSprite( idRenderSystem* gui, idSWFSpriteInstance* spriteInstance, const swfRenderState_t& renderState, int time, bool isSplitscreen, const idSWFSpriteInstance* onlySprite )
 {
 
 	if( spriteInstance == NULL )
@@ -238,6 +239,25 @@ void idSWF::RenderSprite( idRenderSystem* gui, idSWFSpriteInstance* spriteInstan
 	if( ( ( renderState.cxf.mul.w + renderState.cxf.add.w ) <= ALPHA_EPSILON ) && ( swf_forceAlpha.GetFloat() <= 0.0f ) )
 	{
 		return;
+	}
+
+	// Preserve the selected sprite's original parent transforms and masks.
+	const idSWFSpriteInstance* onlyChild = NULL;
+	if( onlySprite == spriteInstance )
+	{
+		onlySprite = NULL;
+	}
+	else if( onlySprite )
+	{
+		onlyChild = onlySprite;
+		while( onlyChild && onlyChild->parent != spriteInstance )
+		{
+			onlyChild = onlyChild->parent;
+		}
+		if( !onlyChild )
+		{
+			return;
+		}
 	}
 
 	idStaticList<const swfDisplayEntry_t*, 256> activeMasks;
@@ -259,6 +279,10 @@ void idSWF::RenderSprite( idRenderSystem* gui, idSWFSpriteInstance* spriteInstan
 		{
 			activeMasks.Append( &display );
 			RenderMask( gui, &display, renderState, STENCIL_INCR );
+			continue;
+		}
+		if( onlyChild && display.spriteInstance != onlyChild )
+		{
 			continue;
 		}
 		idSWFDictionaryEntry* entry = FindDictionaryEntry( display.characterID );
@@ -445,7 +469,7 @@ void idSWF::RenderSprite( idRenderSystem* gui, idSWFSpriteInstance* spriteInstan
 				}
 			}
 
-			RenderSprite( gui, display.spriteInstance, renderState2, time, isSplitscreen );
+			RenderSprite( gui, display.spriteInstance, renderState2, time, isSplitscreen, onlySprite );
 		}
 		else if( entry->type == SWF_DICT_SHAPE )
 		{

@@ -30,6 +30,10 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "Game_local.h"
+#ifdef RBDOOM_IMMERSIVE_HUD
+#include "../../modules/immersive-hud/game.h"
+#include "../../modules/immersive-hud/hints.h"
+#endif
 #include "../framework/Common_local.h"
 #include "PredictedValue_impl.h"
 
@@ -39,6 +43,9 @@ idCVar flashlight_minActivatePercent( "flashlight_minActivatePercent", ".25", CV
 idCVar flashlight_batteryFlickerPercent( "flashlight_batteryFlickerPercent", ".1", CVAR_FLOAT, "chance of flickering when battery is low" );
 
 // No longer userinfo, but I don't want to rename the cvar
+#ifdef RBDOOM_IMMERSIVE_HUD
+idCVar g_immersiveHUD( "g_immersiveHUD", "1", CVAR_GAME | CVAR_ARCHIVE | CVAR_BOOL | CVAR_NOCHEAT, "Hide the single-player HUD until Show HUD is pressed" );
+#endif
 idCVar ui_showGun( "ui_showGun", "1", CVAR_GAME | CVAR_ARCHIVE | CVAR_BOOL, "show gun" );
 
 // Client-authoritative stuff
@@ -1054,6 +1061,12 @@ bool idInventory::Give( idPlayer* owner, const idDict& spawnArgs, const char* st
 
 						weaponPulse = true;
 						weapons |= ( 1 << i );
+#ifdef RBDOOM_IMMERSIVE_HUD
+						if( weaponName == "weapon_pistol" && owner == gameLocal.GetLocalPlayer() && gameLocal.GameState() == GAMESTATE_ACTIVE )
+						{
+							immersive::queueHint( immersive::Hint::Aim );
+						}
+#endif
 
 
 						if( weaponName != "weapon_pda" )
@@ -1747,6 +1760,10 @@ idPlayer::Init
 */
 void idPlayer::Init()
 {
+#ifdef RBDOOM_IMMERSIVE_HUD
+	immersive::peekStart = -1;
+	immersive::playback = {};
+#endif
 	const char*			value;
 	const idKeyValue*	kv;
 
@@ -2586,6 +2603,10 @@ idPlayer::Restore
 */
 void idPlayer::Restore( idRestoreGame* savefile )
 {
+#ifdef RBDOOM_IMMERSIVE_HUD
+	immersive::peekStart = -1;
+	immersive::playback = {};
+#endif
 	int	  i;
 	int	  num;
 	float set;
@@ -3594,7 +3615,21 @@ void idPlayer::DrawHUD( idMenuHandler_HUD* _hudManager )
 
 	if( _hudManager )
 	{
+#ifdef RBDOOM_IMMERSIVE_HUD
+		const float alpha = immersive::hudAlpha();
+		if( alpha <= 0.0f && ( usercmd.buttons & BUTTON_ZOOM ) && health > 0 &&
+				!gameLocal.inCinematic && !GuiActive() && !IsGameStereoRendered() && weapon.GetEntity()->ShowCrosshair() )
+		{
+			const int grabber = weapon.GetEntity()->GetGrabberState();
+			_hudManager->Update( 1.0f, grabber == 1 || grabber == 2 ? CURSOR_GRABBER : CURSOR_IN_COMBAT );
+		}
+		else
+		{
+			_hudManager->Update( alpha );
+		}
+#else
 		_hudManager->Update();
+#endif
 	}
 
 	weapon.GetEntity()->UpdateGUI();
@@ -7993,6 +8028,12 @@ void idPlayer::AdjustSpeed()
 			stamina = pm_stamina.GetFloat();
 		}
 		speed = pm_walkspeed.GetFloat();
+#ifdef RBDOOM_IMMERSIVE_HUD
+		if( !common->IsMultiplayer() && ( usercmd.buttons & BUTTON_ZOOM ) )
+		{
+			speed *= immersive::walkScale;
+		}
+#endif
 		bobFrac = 0.0f;
 	}
 
@@ -9061,6 +9102,12 @@ void idPlayer::Think()
 		acc->dir[0] = acc->dir[2] = 0;
 	}
 
+#ifdef RBDOOM_IMMERSIVE_HUD
+	if( !common->IsMultiplayer() && ( health <= 0 || objectiveSystemOpen || gameLocal.inCinematic || influenceActive || privateCameraView ) )
+	{
+		usercmd.buttons &= ~BUTTON_ZOOM;
+	}
+#endif
 	// zooming
 	if( ( usercmd.buttons ^ oldCmd.buttons ) & BUTTON_ZOOM )
 	{

@@ -771,6 +771,14 @@ keyBindings_t idKeyInput::KeyBindingsFromBinding( const char* bind, bool firstOn
 					if( localized )
 					{
 						tmp = LocalizedKeyName( ( keyNum_t )i );
+#ifdef RBDOOM_IMMERSIVE_HUD
+						// The English SWF font displays unsupported layout glyphs as '*'.
+						// Keep the physical binding readable without changing the input layout.
+						if( static_cast<unsigned char>( tmp[0] ) >= 128 )
+						{
+							tmp = KeyNumToString( ( keyNum_t )i );
+						}
+#endif
 					}
 					else
 					{

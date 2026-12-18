@@ -31,6 +31,9 @@ If you have questions concerning this license or the applicable additional terms
 
 
 #include "../Game_local.h"
+#ifdef RBDOOM_IMMERSIVE_HUD
+#include "../../../modules/immersive-hud/game.h"
+#endif
 
 #include "../tools/imgui/afeditor/AfEditor.h"
 
@@ -2784,6 +2787,9 @@ so it can perform tab completion
 */
 void idGameLocal::InitConsoleCommands()
 {
+#ifdef RBDOOM_IMMERSIVE_HUD
+	cmdSystem->AddCommand( "hudPeek", immersive::peek, CMD_FL_GAME, "Temporarily reveal the HUD" );
+#endif
 	cmdSystem->AddCommand( "game_memory",			idClass::DisplayInfo_f,		CMD_FL_GAME,				"displays game class info" );
 	cmdSystem->AddCommand( "listClasses",			idClass::ListClasses_f,		CMD_FL_GAME,				"lists game classes" );
 	cmdSystem->AddCommand( "listThreads",			idThread::ListThreads_f,	CMD_FL_GAME | CMD_FL_CHEAT,	"lists script threads" );

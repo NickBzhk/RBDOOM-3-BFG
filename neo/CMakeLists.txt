@@ -19,6 +19,11 @@ endif()
 option(STANDALONE
 		"Skip DOOM-3-BFG base/ folder and use content/ instead" OFF)
 
+option(RBDOOM_IMMERSIVE_HUD "Enable single-player held aim and Immersive HUD" OFF)
+if(RBDOOM_IMMERSIVE_HUD)
+    add_compile_definitions(RBDOOM_IMMERSIVE_HUD)
+endif()
+
 option(RBDOOM_BATCH_TEXTURE_PROGRESS "Batch texture compression progress checks" OFF)
 if(RBDOOM_BATCH_TEXTURE_PROGRESS)
     set_property(SOURCE framework/Common_load.cpp APPEND PROPERTY COMPILE_DEFINITIONS RBDOOM_BATCH_TEXTURE_PROGRESS)

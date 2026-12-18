@@ -127,7 +127,8 @@ public:
 		return pausedRender;
 	}
 
-	void Render( idRenderSystem* gui, int time = 0, bool isSplitscreen = false );
+	void Render( idRenderSystem* gui, int time = 0, bool isSplitscreen = false,
+				 float opacity = 1.0f, const idSWFSpriteInstance* onlySprite = NULL );
 	bool HandleEvent( const sysEvent_t* event );
 	bool InhibitControl();
 	void ForceInhibitControl( bool val )
@@ -436,7 +437,7 @@ private:
 	//----------------------------------
 	void			DrawStretchPic( float x, float y, float w, float h, float s1, float t1, float s2, float t2, const idMaterial* material );
 	void			DrawStretchPic( const idVec4& topLeft, const idVec4& topRight, const idVec4& bottomRight, const idVec4& bottomLeft, const idMaterial* material );
-	void			RenderSprite( idRenderSystem* gui, idSWFSpriteInstance* sprite, const swfRenderState_t& renderState, int time, bool isSplitscreen = false );
+	void			RenderSprite( idRenderSystem* gui, idSWFSpriteInstance* sprite, const swfRenderState_t& renderState, int time, bool isSplitscreen, const idSWFSpriteInstance* onlySprite );
 	void			RenderMask( idRenderSystem* gui, const swfDisplayEntry_t* mask, const swfRenderState_t& renderState, const int stencilMode );
 	void			RenderShape( idRenderSystem* gui, const idSWFShape* shape, const swfRenderState_t& renderState );
 	void			RenderMorphShape( idRenderSystem* gui, const idSWFShape* shape, const swfRenderState_t& renderState );

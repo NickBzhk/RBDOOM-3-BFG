@@ -30,6 +30,9 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "Game_local.h"
+#ifdef RBDOOM_IMMERSIVE_HUD
+#include "../../modules/immersive-hud/game.h"
+#endif
 #include "PredictedValue_impl.h"
 
 /***********************************************************************
@@ -1521,6 +1524,9 @@ void idWeapon::UpdateFlashPosition()
 {
 	// the flash has an explicit joint for locating it
 	GetGlobalJointTransform( true, flashJointView, muzzleFlash.origin, muzzleFlash.axis );
+#ifdef RBDOOM_IMMERSIVE_HUD
+	muzzleFlash.origin += immersive::pose( owner, weaponDef, playerViewAxis, isPlayerFlashlight );
+#endif
 
 	if( isPlayerFlashlight )
 	{
@@ -2678,6 +2684,10 @@ void idWeapon::PresentWeapon( bool showViewModel )
 	// present the model
 	if( showViewModel )
 	{
+#ifdef RBDOOM_IMMERSIVE_HUD
+		// Move the submitted model only. Keep gameplay and projectile origins unchanged.
+		renderEntity.origin += immersive::pose( owner, weaponDef, playerViewAxis, isPlayerFlashlight );
+#endif
 		Present();
 	}
 	else
@@ -2725,6 +2735,9 @@ void idWeapon::PresentWeapon( bool showViewModel )
 			muzzleAxis = playerViewAxis;
 		}
 		// spit out a particle
+#ifdef RBDOOM_IMMERSIVE_HUD
+		muzzleOrigin += immersive::pose( owner, weaponDef, playerViewAxis, isPlayerFlashlight );
+#endif
 		if( !gameLocal.smokeParticles->EmitSmoke( weaponSmoke, weaponSmokeStartTime, gameLocal.random.RandomFloat(), muzzleOrigin, muzzleAxis, timeGroup /*_D3XP*/ ) )
 		{
 			weaponSmokeStartTime = ( continuousSmoke ) ? gameLocal.time : 0;
@@ -2961,6 +2974,12 @@ idWeapon::GetZoomFov
 */
 int	idWeapon::GetZoomFov()
 {
+#ifdef RBDOOM_IMMERSIVE_HUD
+	if( owner && !common->IsMultiplayer() )
+	{
+		return idMath::Ftoi( immersive::aimFov( owner->DefaultFov() ) + 0.5f );
+	}
+#endif
 	return zoomFov;
 }
 

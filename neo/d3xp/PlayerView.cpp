@@ -30,6 +30,9 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "Game_local.h"
+#ifdef RBDOOM_IMMERSIVE_HUD
+#include "../../modules/immersive-hud/legend.h"
+#endif
 
 // _D3XP : rename all gameLocal.time to gameLocal.slow.time for merge!
 
@@ -801,6 +804,9 @@ void idPlayerView::RenderPlayerView( idMenuHandler_HUD* hudManager )
 		SingleView( view, hudManager );
 	}
 	ScreenFade();
+#ifdef RBDOOM_IMMERSIVE_HUD
+	if( view ) immersive::updateHint( *player, fadeTime != 0 );
+#endif
 }
 
 /*
