@@ -814,7 +814,8 @@ void idImageManager::BeginLevelLoad( bool retainLevelImages )
 
 		if( !image->referencedOutsideLevelLoad && image->IsLoaded() )
 		{
-			if( retainLevelImages )
+			// Do not accumulate unused variants across consecutive saves.
+			if( retainLevelImages && image->levelLoadReferenced )
 			{
 				retained++;
 			}
