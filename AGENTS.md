@@ -6,6 +6,13 @@ Keep the fork independently releasable and compatible with upstream. Use English
 
 Read this shared guide first. If `AGENTS.local.md` exists beside it, read that file before starting work and apply its checkout-specific instructions alongside this guide. If it is absent, continue with this guide alone. Keep local instructions out of commits, public issues, pull requests and release artifacts.
 
+## Project context
+
+- Start engine, Setup and gameplay work with the [project guide](docs/README.md). Follow relevant links and verify the current checkout and installed build before relying on earlier results.
+- Update the [feature register](docs/features.md) when player-visible behavior or availability changes. Distinguish inherited behavior, restored retail features and fork additions.
+- Record reusable discoveries in [engine findings](docs/engine-findings.md) and lasting tradeoffs in [decisions](docs/decisions.md). Keep detailed reproduction steps in the owning module.
+- Update the relevant plan when scope or evidence changes. Leave the last verified result, unresolved question and next check. Keep private paths and session details in local notes.
+
 ## Git workflow
 
 - `origin` is NickBzhk/RBDOOM-3-BFG. `upstream` is RobertBeckebans/RBDOOM-3-BFG. Check the remotes, current branch, base commit and local changes before editing. Add the upstream fetch remote if missing. Preserve unrelated edits.
