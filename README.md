@@ -33,7 +33,7 @@ You’ll need your own copy of **DOOM 3 BFG Edition**. Retail game files and thi
 
 **Contributions are welcome.** We’d especially appreciate help measuring level load and reload times, improving rendering performance and testing Setup on different Macs. Windows and Linux contributions are welcome too.
 
-[Submit a pull request to this fork](https://github.com/NickBzhk/RBDOOM-3-BFG/compare). For performance changes, include the hardware, resolution, map and before-and-after timings so others can reproduce your results. See the [contributor guide](AGENTS.md) for how we keep features modular and compatible with upstream.
+[Submit a pull request to this fork](https://github.com/NickBzhk/RBDOOM-3-BFG-Enhanced-Edition/compare). For performance changes, include the hardware, resolution, map and before-and-after timings so others can reproduce your results. See the [contributor guide](AGENTS.md) for how we keep features modular and compatible with upstream.
 
 ---
 
