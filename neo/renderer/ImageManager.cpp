@@ -797,9 +797,10 @@ idImageManager::BeginLevelLoad
 Frees all images used by the previous level
 ====================
 */
-void idImageManager::BeginLevelLoad()
+void idImageManager::BeginLevelLoad( bool retainLevelImages )
 {
 	insideLevelLoad = true;
+	int retained = 0;
 
 	for( int i = 0 ; i < images.Num() ; i++ )
 	{
@@ -813,15 +814,23 @@ void idImageManager::BeginLevelLoad()
 
 		if( !image->referencedOutsideLevelLoad && image->IsLoaded() )
 		{
-			image->PurgeImage();
-			//idLib::Printf( "purging %s\n", image->GetName() );
-		}
-		else
-		{
-			//idLib::Printf( "not purging %s\n", image->GetName() );
+			if( retainLevelImages )
+			{
+				retained++;
+			}
+			else
+			{
+				image->PurgeImage();
+			}
 		}
 
+		// Rebuild references even when the texture stays resident.
 		image->levelLoadReferenced = false;
+	}
+
+	if( retainLevelImages )
+	{
+		common->Printf( "Retained %d level images for save reload.\n", retained );
 	}
 }
 
