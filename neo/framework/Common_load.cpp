@@ -32,6 +32,9 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "Common_local.h"
+#ifdef RBDOOM_FAST_RELOAD
+#include "../../modules/fast-reload/retention.h"
+#endif
 #include "../sys/sys_lobby_backend.h"
 
 
@@ -440,6 +443,12 @@ void idCommonLocal::ExecuteMapChange()
 	soundSystem->SetPlayingSoundWorld( menuSoundWorld );
 	soundSystem->Render();
 
+	bool retainLevelImages = false;
+#ifdef RBDOOM_FAST_RELOAD
+	retainLevelImages = mapSpawned && mapSpawnData.savegameFile != NULL && !IsMultiplayer() &&
+						CanReuseLevelImages( currentMapName, matchParameters.mapName.c_str() );
+#endif
+
 	// extract the map name from serverinfo
 	currentMapName = matchParameters.mapName;
 	currentMapName.StripFileExtension();
@@ -472,7 +481,7 @@ void idCommonLocal::ExecuteMapChange()
 	// Free media from previous level and
 	// note which media we are going to need to load
 	sm = Sys_Milliseconds();
-	renderSystem->BeginLevelLoad();
+	renderSystem->BeginLevelLoad( retainLevelImages );
 	soundSystem->BeginLevelLoad();
 	declManager->BeginLevelLoad();
 	uiManager->BeginLevelLoad();

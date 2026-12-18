@@ -19,6 +19,11 @@ endif()
 option(STANDALONE
 		"Skip DOOM-3-BFG base/ folder and use content/ instead" OFF)
 
+option(RBDOOM_FAST_RELOAD "Reuse resident level images on same-map save loads" OFF)
+if(RBDOOM_FAST_RELOAD)
+    set_property(SOURCE framework/Common_load.cpp APPEND PROPERTY COMPILE_DEFINITIONS RBDOOM_FAST_RELOAD)
+endif()
+
 option(RBDOOM_GAMEPLAY_EVENTS "Publish earned achievement IDs to the optional launcher" OFF)
 if(RBDOOM_GAMEPLAY_EVENTS)
     set_property(SOURCE d3xp/Achievements.cpp APPEND PROPERTY COMPILE_DEFINITIONS RBDOOM_GAMEPLAY_EVENTS)
