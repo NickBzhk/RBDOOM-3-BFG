@@ -9,6 +9,7 @@ Our main focus is **optimizing DOOM 3 BFG Edition for macOS, especially Apple Si
 ## What this fork adds
 
 - **Native Apple Silicon build.** Setup includes our arm64 executable and matching shaders. It uses Vulkan through MoltenVK and shares libraries and resources with Mac Source Ports. You can switch back to the original engine in Setup.
+- **[Faster save reloads](modules/fast-reload/README.md).** When you load a single-player save on the same map, the fork reuses textures already in memory.
 - **Guided installation.** Setup finds game files in Steam libraries, helps you download missing files through Steam, or lets you choose a local copy.
 - **Optional HD textures.** Use an existing D3HDP BFG Lite pack or import a ZIP from the author.
 - **Optional Steam integration.** Unlock Steam achievements as you play with **RBDOOM Fork**. Both engines support playtime tracking, in-game status and the Steam Overlay.
