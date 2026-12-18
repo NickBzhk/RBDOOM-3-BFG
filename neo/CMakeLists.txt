@@ -21,7 +21,10 @@ option(STANDALONE
 
 option(RBDOOM_IMMERSIVE_MOVEMENT "Enable immersive single-player movement and weapon poses" OFF)
 option(RBDOOM_HEADPHONE_AUDIO "Enable OpenAL Soft headphone spatial audio controls" OFF)
-foreach(feature RBDOOM_IMMERSIVE_MOVEMENT RBDOOM_HEADPHONE_AUDIO)
+option(RBDOOM_WEAPON_FOCUS "Enable weapon depth of field" OFF)
+option(RBDOOM_KEEP_BODIES "Enable optional single-player body persistence" OFF)
+option(RBDOOM_CAMPAIGN_BALANCE "Enable campaign difficulty pickup rules and pistol timing" OFF)
+foreach(feature RBDOOM_CAMPAIGN_BALANCE RBDOOM_IMMERSIVE_MOVEMENT RBDOOM_HEADPHONE_AUDIO RBDOOM_WEAPON_FOCUS RBDOOM_KEEP_BODIES)
     if(${feature})
         add_compile_definitions(${feature})
     endif()

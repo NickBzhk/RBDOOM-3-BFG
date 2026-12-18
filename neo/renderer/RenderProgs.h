@@ -474,6 +474,10 @@ enum
 	BUILTIN_FOG_SKINNED,
 	BUILTIN_SKYBOX,
 	BUILTIN_WOBBLESKY,
+#ifdef RBDOOM_WEAPON_FOCUS
+	BUILTIN_WEAPON_DEFOCUS,
+	BUILTIN_WEAPON_DEFOCUS_MSAA,
+#endif
 	BUILTIN_POSTPROCESS,
 	// RB begin
 	BUILTIN_POSTPROCESS_RETRO_2BIT,		// CGA, Gameboy, cool for Gamejams
@@ -957,6 +961,12 @@ public:
 		BindShader_Builtin( BUILTIN_STEREO_INTERLACE );
 	}
 
+#ifdef RBDOOM_WEAPON_FOCUS
+	void	BindShader_WeaponDefocus( bool multisample )
+	{
+		BindShader_Builtin( multisample ? BUILTIN_WEAPON_DEFOCUS_MSAA : BUILTIN_WEAPON_DEFOCUS );
+	}
+#endif
 	void	BindShader_PostProcess()
 	{
 		BindShader_Builtin( BUILTIN_POSTPROCESS );

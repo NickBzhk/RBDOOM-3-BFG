@@ -40,6 +40,9 @@ extern idCVar s_volume_dB;
 #ifdef RBDOOM_HEADPHONE_AUDIO
 extern idCVar s_headphoneHRTF;
 #endif
+#ifdef RBDOOM_WEAPON_FOCUS
+extern idCVar g_weaponFocus;
+#endif
 extern idCVar r_exposure; // RB: use this to control HDR exposure or brightness in LDR mode
 extern idCVar r_lightScale;
 extern idCVar r_useSSR;
@@ -202,6 +205,16 @@ void idMenuScreen_Shell_SystemOptions::Initialize( idMenuHandler* data )
 	control->SetDataSource( &systemData, idMenuDataSource_SystemSettings::SYSTEM_FIELD_HRTF );
 	control->SetupEvents( DEFAULT_REPEAT_TIME, options->GetChildren().Num() );
 	control->AddEventAction( WIDGET_EVENT_PRESS ).Set( WIDGET_ACTION_COMMAND, idMenuDataSource_SystemSettings::SYSTEM_FIELD_HRTF );
+	options->AddChild( control );
+#endif
+#ifdef RBDOOM_WEAPON_FOCUS
+
+	control = new( TAG_SWF ) idMenuWidget_ControlButton();
+	control->SetOptionType( OPTION_SLIDER_TEXT );
+	control->SetLabel( "Weapon Depth of Field" );
+	control->SetDataSource( &systemData, idMenuDataSource_SystemSettings::SYSTEM_FIELD_WEAPON_FOCUS );
+	control->SetupEvents( DEFAULT_REPEAT_TIME, options->GetChildren().Num() );
+	control->AddEventAction( WIDGET_EVENT_PRESS ).Set( WIDGET_ACTION_COMMAND, idMenuDataSource_SystemSettings::SYSTEM_FIELD_WEAPON_FOCUS );
 	options->AddChild( control );
 #endif
 
@@ -458,6 +471,9 @@ void idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::LoadData
 #ifdef RBDOOM_HEADPHONE_AUDIO
 	originalHRTF = s_headphoneHRTF.GetBool();
 #endif
+#ifdef RBDOOM_WEAPON_FOCUS
+	originalWeaponFocus = g_weaponFocus.GetBool();
+#endif
 	// RB begin
 	originalRenderMode = r_renderMode.GetInteger();
 	originalAmbientBrightness = r_forceAmbient.GetFloat();
@@ -707,6 +723,11 @@ void idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::AdjustFi
 			s_headphoneHRTF.SetBool( !s_headphoneHRTF.GetBool() );
 			break;
 #endif
+#ifdef RBDOOM_WEAPON_FOCUS
+		case SYSTEM_FIELD_WEAPON_FOCUS:
+			g_weaponFocus.SetBool( !g_weaponFocus.GetBool() );
+			break;
+#endif
 		case SYSTEM_FIELD_VOLUME:
 		{
 			const float percent = 100.0f * Square( 1.0f - ( s_volume_dB.GetFloat() / DB_SILENCE ) );
@@ -902,6 +923,10 @@ idSWFScriptVar idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings
 		case SYSTEM_FIELD_HRTF:
 			return s_headphoneHRTF.GetBool() ? "#str_swf_enabled" : "#str_swf_disabled";
 #endif
+#ifdef RBDOOM_WEAPON_FOCUS
+		case SYSTEM_FIELD_WEAPON_FOCUS:
+			return g_weaponFocus.GetBool() ? "#str_swf_enabled" : "#str_swf_disabled";
+#endif
 		case SYSTEM_FIELD_VOLUME:
 		{
 			return 100.0f * Square( 1.0f - ( s_volume_dB.GetFloat() / DB_SILENCE ) );
@@ -974,6 +999,9 @@ bool idMenuScreen_Shell_SystemOptions::idMenuDataSource_SystemSettings::IsDataCh
 
 #ifdef RBDOOM_HEADPHONE_AUDIO
 	if( originalHRTF != s_headphoneHRTF.GetBool() ) return true;
+#endif
+#ifdef RBDOOM_WEAPON_FOCUS
+	if( originalWeaponFocus != g_weaponFocus.GetBool() ) return true;
 #endif
 	if( originalVolume != s_volume_dB.GetFloat() )
 	{

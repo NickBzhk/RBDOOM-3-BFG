@@ -4378,6 +4378,19 @@ void idDoor::Event_Reached_BinaryMover()
 	idMover_Binary::Event_Reached_BinaryMover();
 }
 
+#ifdef RBDOOM_KEEP_BODIES
+bool idDoor::ClearDeadBlocker( idEntity* blocker )
+{
+	if( GetMoverState() != MOVER_2TO1 || common->IsMultiplayer() ||
+		!blocker || !blocker->IsType( idAI::Type ) )
+	{
+		return false;
+	}
+	return static_cast<idAI*>( blocker )->BurnDoorObstruction();
+}
+
+#endif
+
 /*
 ================
 idDoor::Blocked_Door

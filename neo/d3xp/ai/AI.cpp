@@ -3869,6 +3869,11 @@ const idDeclParticle* idAI::SpawnParticlesOnJoint( particleEmitter_t& pe, const 
 	return pe.particle;
 }
 
+#ifdef RBDOOM_KEEP_BODIES
+#include "../../../modules/keep-bodies/retention.h"
+idCVar g_keepBodies( "g_keepBodies", "0", CVAR_GAME | CVAR_BOOL | CVAR_ARCHIVE | CVAR_NOCHEAT, "Keep ordinary single-player enemy bodies for one hour" );
+#endif
+
 /*
 =====================
 idAI::Killed
@@ -3913,6 +3918,16 @@ void idAI::Killed( idEntity* inflictor, idEntity* attacker, int damage, const id
 		AI_DAMAGE = true;
 		return;
 	}
+
+#ifdef RBDOOM_KEEP_BODIES
+	// state_Dead reads burnaway after the death animation. Keep its normal cleanup path.
+	if( g_keepBodies.GetBool() && !common->IsMultiplayer() && !gameLocal.inCinematic &&
+		!gibbed && retainedBodies::eligible( *this ) )
+	{
+		spawnArgs.SetBool( "fork_retainedBody", true );
+		spawnArgs.SetFloat( "burnaway", 3600.0f );
+	}
+#endif
 
 	// stop all voice sounds
 	StopSound( SND_CHANNEL_VOICE, false );

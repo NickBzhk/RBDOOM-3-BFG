@@ -36,7 +36,7 @@ The [input table](../neo/framework/UsercmdGen.cpp) already maps `_zoom` to a hel
 
 ## 2. Movement, audio and weapon handling
 
-Preview builds now include [movement and weapon handling](../modules/immersive-movement/README.md) and [headphone audio](../modules/headphone-audio/README.md). The movement options and HRTF default to enabled. The wall response is independent of the slow walk pose. The timing control changes the lowering duration only. Player shadows, tempo and display shortcuts remain separate proposals.
+The fork includes [movement and weapon handling](../modules/immersive-movement/README.md) and [headphone audio](../modules/headphone-audio/README.md). The movement options and HRTF default to enabled. The wall response is independent of the slow walk pose. The timing control changes the lowering duration only. Player shadows, tempo and display shortcuts remain separate proposals.
 
 | Legacy behavior | Port and acceptance check |
 | --- | --- |
@@ -48,13 +48,13 @@ Preview builds now include [movement and weapon handling](../modules/immersive-m
 
 ## 3. Visual effects
 
-- [ ] **Weapon depth of field.** Add a saved, live toggle and adjustable blur. Reference strength is 0.8. On reload, sharpen the weapon immediately and shift blur to the scene over 120 ms. Restore over 220 ms. Check alpha-tested cutouts, particles, outlines, temporal history, chromatic aberration, HUD clarity and performance. Build matching shaders. Verify native resolution and scaled rendering.
+- [ ] **[Weapon depth of field](../modules/weapon-focus/README.md).** One saved toggle controls both gradients. Verify the full-strength shoulder region and sharp sights in motion. On reload, sharpen the weapon immediately and shift blur to the scene over 120 ms. Restore over 220 ms. Check alpha-tested cutouts, particles, outlines, temporal history, chromatic aberration, HUD clarity and performance. Build matching shaders. Verify native resolution and scaled rendering.
 - [ ] **World effects.** Separate options for longer-lived casings, impact particles, persistent decals and temporary light failures. Bound object counts and durations. Restore original light values and skip scripted lights. Compare frame time and memory in sustained combat and after a reload.
-- [ ] **Bodies.** Prototype bounded persistence with exclusions for scripted deaths, resurrection targets and bosses. Preserve short-lived enemy cleanup and unblock closing doors safely. Check traversability and save size. Avoid blanket edits to map entity files.
+- [ ] **[Bodies](../modules/keep-bodies/README.md).** Test bounded persistence with exclusions for scripted deaths, resurrection targets and bosses. Preserve short-lived enemy cleanup and unblock closing doors safely. Check traversability and save size. Avoid blanket edits to map entity files.
 
-## 4. Optional balance preset
+## 4. Campaign balance
 
-Keep separate from presentation. Test reduced ammo pickups and reserves, armor rewards, and pistol firing, draw and reload timing independently. Reconcile conflicting pickup revisions using observed inventory deltas before selecting defaults. Cover new pickups, map transitions and old saves above a cap. Never confiscate existing inventory or reproduce one-off save edits. Keep authored pickup challenges out of the general rules.
+[Campaign balance](../modules/campaign-balance/README.md) uses skill-based supplies and a single pistol timing profile. Checked pickups on all four skills, a save reload above the cap and pistol timing in the test room. Verify inventory across a campaign transition and an older campaign save. Keep authored challenges and one-off save edits separate.
 
 ## 5. New Game+ redesign
 

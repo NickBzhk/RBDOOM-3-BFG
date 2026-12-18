@@ -240,6 +240,10 @@ private:
 	int						animDoneTime;
 	bool					isLinked;
 	bool					isPlayerFlashlight;
+#ifdef RBDOOM_WEAPON_FOCUS
+	float					viewModelDefocus;
+	int						viewModelFocusTime;
+#endif
 
 	// precreated projectile
 	idEntity*				projectileEnt;

@@ -155,9 +155,9 @@ float3 BicubicSampleCatmullRom( Texture2D tex, SamplerState samp, float2 sampleP
 void Preload( int2 sharedID, int2 globalID )
 {
 #if SAMPLE_COUNT == 1
-	float3 color = PQEncode( t_UnfilteredRT[globalID].rgb );
-	//float3 color = ( t_UnfilteredRT[globalID].rgb );
-	float2 motion = t_MotionVectors[globalID].rg;
+	const float4 current = t_UnfilteredRT[globalID];
+	float3 color = PQEncode( current.rgb );
+	float2 motion = current.a == 0.25 ? float2( 0, 0 ) : t_MotionVectors[globalID].rg;
 	float motionLength = dot( motion, motion );
 #else
 	float3 color = 0;
@@ -283,9 +283,17 @@ void main(
 	longestMV *= g_TemporalAA.outputOverInputViewSize;
 	float2 sourcePos = float2( outputPixelPosition.xy ) + longestMV + 0.5;
 
+#if SAMPLE_COUNT == 1
+	const bool sharpWeapon = t_UnfilteredRT[inputPosInt].a == 0.25;
+#else
+	const bool sharpWeapon = t_UnfilteredRT.Load( inputPosInt, 0 ).a == 0.25;
+#endif
+
 	float3 resultPQ;
-	if( g_TemporalAA.newFrameWeight < 1.0 && all( sourcePos.xy > g_TemporalAA.outputViewOrigin )
-			&& all( sourcePos.xy < g_TemporalAA.outputViewOrigin + g_TemporalAA.outputViewSize ) )
+	if( !sharpWeapon && g_TemporalAA.newFrameWeight < 1.0
+			&& all( sourcePos.xy > g_TemporalAA.outputViewOrigin )
+			&& all( sourcePos.xy < g_TemporalAA.outputViewOrigin + g_TemporalAA.outputViewSize )
+			&& t_FeedbackInput.Load( int3( int2( sourcePos ), 0 ) ).a < 0.5 )
 	{
 #if USE_CATMULL_ROM_FILTER
 		float3 history = BicubicSampleCatmullRom( t_FeedbackInput, s_Sampler, sourcePos, g_TemporalAA.outputTextureSizeInv );
@@ -327,5 +335,5 @@ void main(
 #endif
 
 	u_ColorOutput[outputPixelPosition] = float4( result, 1.0 );
-	u_FeedbackOutput[outputPixelPosition] = float4( resultPQ, 0.0 );
+	u_FeedbackOutput[outputPixelPosition] = float4( resultPQ, sharpWeapon ? 1.0 : 0.0 );
 }

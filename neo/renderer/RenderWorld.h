@@ -145,6 +145,9 @@ typedef struct renderEntity_s
 	idJointMat* 			joints;					// array of joints that will modify vertices.
 	// NULL if non-deformable model.  NOT freed by renderer
 
+#ifdef RBDOOM_WEAPON_FOCUS
+	float					weaponDefocus;			// first-person weapon blur strength
+#endif
 	float					modelDepthHack;			// squash depth range so particle effects don't clip into walls
 
 	// options to override surface shader flags (replace with material parameters?)

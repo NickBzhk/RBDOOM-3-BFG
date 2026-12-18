@@ -288,6 +288,9 @@ public:
 	bool					GetAimDir( const idVec3& firePos, idEntity* aimAtEnt, const idEntity* ignore, idVec3& aimDir ) const;
 
 	void					TouchedByFlashlight( idActor* flashlight_owner );
+#ifdef RBDOOM_KEEP_BODIES
+	bool					BurnDoorObstruction();
+#endif
 
 	// Outputs a list of all monsters to the console.
 	static void				List_f( const idCmdArgs& args );

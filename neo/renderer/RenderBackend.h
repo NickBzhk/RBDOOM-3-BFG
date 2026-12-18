@@ -200,6 +200,9 @@ private:
 	// Experimental feature
 	void				MotionBlur();
 
+#ifdef RBDOOM_WEAPON_FOCUS
+	void				DrawWeaponDefocus( const viewDef_t& scene );
+#endif
 	void				PostProcess( const void* data );
 	void				CRTPostProcess();
 

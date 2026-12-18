@@ -420,6 +420,9 @@ public:
 	void					Close();
 	void					Open();
 	void					SetCompanion( idDoor* door );
+#ifdef RBDOOM_KEEP_BODIES
+	bool					ClearDeadBlocker( idEntity* blocker );
+#endif
 
 private:
 	float					triggersize;

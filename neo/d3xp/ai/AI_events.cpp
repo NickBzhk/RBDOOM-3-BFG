@@ -2239,6 +2239,9 @@ void idAI::Event_Burn()
 	UpdateVisuals();
 }
 
+#ifdef RBDOOM_KEEP_BODIES
+#include "../../../modules/keep-bodies/door.inl"
+#endif
 /*
 =====================
 idAI::Event_ClearBurn

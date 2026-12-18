@@ -4921,7 +4921,11 @@ void idRenderBackend::DrawMotionVectors()
 	{
 		const drawSurf_t* surf = drawSurfs[ surfNum ];
 
-		if( !surf->space->weaponDepthHack && !surf->space->skipMotionBlur && !surf->material->HasSubview() )//&& !surf->space->isGuiSurface )
+		if(
+#ifdef RBDOOM_WEAPON_FOCUS
+			surf->space->weaponDefocus >= 0.0f &&
+#endif
+			!surf->space->weaponDepthHack && !surf->space->skipMotionBlur && !surf->material->HasSubview() )//&& !surf->space->isGuiSurface )
 		{
 			// don't apply TAA to this object
 			continue;
@@ -4941,7 +4945,17 @@ void idRenderBackend::DrawMotionVectors()
 			currentSpace = surf->space;
 		}
 
-		// this could just be a color, but we don't have a skinned color-only prog
+#ifdef RBDOOM_WEAPON_FOCUS
+		if( surf->space->weaponDefocus < 0.0f )
+		{
+			GL_Color( 0, 0, 0, 0.25f );
+			if( surf->jointCache ) renderProgManager.BindShader_ColorSkinned();
+			else renderProgManager.BindShader_Color();
+			DrawElementsWithCounters( surf );
+			GL_Color( 0, 0, 0, 0 );
+			continue;
+		}
+#endif
 		if( surf->jointCache )
 		{
 			renderProgManager.BindShader_TextureVertexColorSkinned();
@@ -6378,6 +6392,9 @@ void idRenderBackend::CopyRender( const void* data )
 	renderLog.CloseBlock();
 }
 
+#ifdef RBDOOM_WEAPON_FOCUS
+#include "../../modules/weapon-focus/composite.inl"
+#endif
 /*
 ==================
 idRenderBackend::PostProcess
@@ -6519,6 +6536,10 @@ void idRenderBackend::PostProcess( const void* data )
 
 		renderLog.CloseBlock();
 	}
+#endif
+#ifdef RBDOOM_WEAPON_FOCUS
+
+	DrawWeaponDefocus( *cmd->viewDef );
 #endif
 
 	if( r_useFilmicPostFX.GetBool() || r_renderMode.GetInteger() > 0 )

@@ -31,3 +31,15 @@ In the Apple Silicon test room, a crouch cap of 60 produced about 10 units/s. Th
 ## Adding a finding
 
 Use the symptom as a heading. State the observed behavior, evidence type, conditions, relevant code, reproduction steps and remaining uncertainty. Label hypotheses explicitly. Link to the owning module for detailed results.
+
+## Weapon focus and retained bodies
+
+- [Weapon focus](../modules/weapon-focus/README.md) uses the scene inverse projection and 0.0254 m per world unit. Compare the same wall patch before and during reload. In the Apple Silicon test room at 1280×720 with filmic post disabled, detail stayed similar at 1.6 m, decreased slightly at 5.7 m and decreased clearly at 14.6 m. These are distances along the view axis. Off-axis pixels use radial distance.
+- [Body retention](../modules/keep-bodies/README.md) sets burnaway before the death script reads it. Only marked dead actors trigger the closing-door exception. A test door burned a retained zombie and reached its closed state. Elevator doors still need a separate gameplay check.
+- Fixed camera distances produced inconsistent stock blur across weapons. The pistol grip sits farther from the camera than the shotgun stock. Estimate visible length along rays from the screen edge toward the crosshair using the weapon mask. This assumes a contiguous silhouette reaching the edge. Verified stationary pistol and shotgun frames at 1280×720. Check grazing angles and other poses in motion.
+
+## Difficulty-based supplies
+
+- Adjust the temporary attributes in `idPlayer::GiveItem`. Ammo uses the feedback phase and armor uses the state update phase. Editing the entity itself risks applying the rule twice.
+- Unused indices in `give ammo` can return null from `GetAmmoNameForNum`. Skip these before comparing reserve names. A Nightmare test save retained 220 bullets and 220 shells after reload and further pickups.
+- The pistol script sets `next_attack` before playing the fire animation and compares it against real client time. Apply playback speed before reading the animation end time. The Apple Silicon test room measured 266–267 ms between shots, 389 ms to raise and 1547 ms to reload.

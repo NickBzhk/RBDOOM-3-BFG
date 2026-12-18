@@ -43,6 +43,9 @@ idCVar g_relaxWeapon( "g_relaxWeapon", "1", CVAR_GAME | CVAR_ARCHIVE | CVAR_BOOL
 #endif
 #include "../framework/Common_local.h"
 #include "PredictedValue_impl.h"
+#ifdef RBDOOM_CAMPAIGN_BALANCE
+#include "../../modules/campaign-balance/rules.h"
+#endif
 
 idCVar flashlight_batteryDrainTimeMS( "flashlight_batteryDrainTimeMS", "30000", CVAR_INTEGER, "amount of time (in MS) it takes for full battery to drain (-1 == no battery drain)" );
 idCVar flashlight_batteryChargeTimeMS( "flashlight_batteryChargeTimeMS", "3000", CVAR_INTEGER, "amount of time (in MS) it takes to fully recharge battery" );
@@ -757,7 +760,16 @@ idInventory::AmmoIndexForAmmoClass
 */
 int idInventory::MaxAmmoForAmmoClass( const idPlayer* owner, const char* ammo_classname ) const
 {
-	return owner->spawnArgs.GetInt( va( "max_%s", ammo_classname ), "0" );
+	// Unused ammo slots have no class name when granting all ammunition.
+	if( !ammo_classname ) return 0;
+	const int limit = owner->spawnArgs.GetInt( va( "max_%s", ammo_classname ), "0" );
+#ifdef RBDOOM_CAMPAIGN_BALANCE
+	if( !common->IsMultiplayer() && owner->GetExpansionType() == GAME_BASE )
+	{
+		return campaignBalance::reserve( ammo_classname, g_skill.GetInteger(), limit );
+	}
+#endif
+	return limit;
 }
 
 /*
@@ -4182,6 +4194,19 @@ bool idPlayer::GiveItem( idItem* item, unsigned int giveFlags )
 	}
 
 	item->GetAttributes( attr );
+#ifdef RBDOOM_CAMPAIGN_BALANCE
+	if( !common->IsMultiplayer() && GetExpansionType() == GAME_BASE )
+	{
+		for( const auto& pickup : campaignBalance::pickups )
+		{
+			if( idStr::Icmp( item->GetEntityDefName(), pickup.type ) ) continue;
+			const int original = attr.GetInt( pickup.stat );
+			const int amount = pickup.quantity.forSkill( g_skill.GetInteger(), original );
+			if( amount != original ) attr.SetInt( pickup.stat, amount );
+			break;
+		}
+	}
+#endif
 
 	gave = false;
 	numPickup = inventory.pickupItemNames.Num();

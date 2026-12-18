@@ -411,6 +411,9 @@ struct viewEntity_t
 	bool					skipMotionBlur;
 
 	bool					weaponDepthHack;
+#ifdef RBDOOM_WEAPON_FOCUS
+	float					weaponDefocus;
+#endif
 	float					modelDepthHack;
 
 	float					modelMatrix[16];		// local coords to global coords

@@ -37,6 +37,9 @@ If you have questions concerning this license or the applicable additional terms
 #include "../../modules/immersive-hud/game.h"
 #endif
 #include "PredictedValue_impl.h"
+#ifdef RBDOOM_CAMPAIGN_BALANCE
+#include "../../modules/campaign-balance/pistol.h"
+#endif
 
 /***********************************************************************
 
@@ -143,6 +146,10 @@ END_CLASS
 idCVar cg_projectile_clientAuthoritative_maxCatchup( "cg_projectile_clientAuthoritative_maxCatchup", "500", CVAR_INTEGER, "" );
 
 idCVar g_useWeaponDepthHack( "g_useWeaponDepthHack", "1", CVAR_BOOL, "Crunch z depth on weapons" );
+#ifdef RBDOOM_WEAPON_FOCUS
+
+idCVar g_weaponFocus( "g_weaponFocus", "1", CVAR_GAME | CVAR_BOOL | CVAR_ARCHIVE | CVAR_NOCHEAT, "Enable first-person weapon depth of field" );
+#endif
 
 idCVar g_weaponShadows( "g_weaponShadows", "1", CVAR_BOOL | CVAR_ARCHIVE, "UNUSED: Cast shadows from weapons" );
 
@@ -774,6 +781,10 @@ void idWeapon::Clear()
 		nozzleGlowHandle = -1;
 	}
 
+#ifdef RBDOOM_WEAPON_FOCUS
+	viewModelDefocus = 1.0f;
+	viewModelFocusTime = -1;
+#endif
 	memset( &renderEntity, 0, sizeof( renderEntity ) );
 	renderEntity.entityNum	= entityNumber;
 
@@ -2694,6 +2705,9 @@ void idWeapon::PresentWeapon( bool showViewModel )
 	// crunch the depth range so it never pokes into walls this breaks the machine gun gui
 	renderEntity.weaponDepthHack = g_useWeaponDepthHack.GetBool();
 
+#ifdef RBDOOM_WEAPON_FOCUS
+#include "../../modules/weapon-focus/present.inl"
+#endif
 	// present the model
 	if( showViewModel )
 	{
@@ -3710,6 +3724,13 @@ void idWeapon::Event_PlayAnim( int channel, const char* animname )
 			Show();
 		}
 		animator.PlayAnim( channel, anim, gameLocal.time, FRAME2MS( animBlendFrames ) );
+#ifdef RBDOOM_CAMPAIGN_BALANCE
+		if( owner && !common->IsMultiplayer() && owner->GetExpansionType() == GAME_BASE &&
+			weaponDef && !idStr::Icmp( weaponDef->GetName(), "weapon_pistol" ) )
+		{
+			campaignBalance::pistolTiming( scriptObject, *animator.CurrentAnim( channel ), animname );
+		}
+#endif
 		animDoneTime = animator.CurrentAnim( channel )->GetEndTime();
 		if( worldModel.GetEntity() )
 		{

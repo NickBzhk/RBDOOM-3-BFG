@@ -3192,6 +3192,15 @@ bool idEntity::RunPhysics()
 		{
 			return false;
 		}
+#ifdef RBDOOM_KEEP_BODIES
+		// Inspect the actual leaf before its team master reverses the door.
+		// For elevator doors the team master can be the elevator itself.
+		if( blockedPart->IsType( idDoor::Type ) &&
+			static_cast<idDoor*>( blockedPart )->ClearDeadBlocker( blockingEntity ) )
+		{
+			return false;
+		}
+#endif
 
 		// if the master pusher has a "blocked" function, call it
 		Signal( SIG_BLOCKED );

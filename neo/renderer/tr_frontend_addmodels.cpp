@@ -497,6 +497,9 @@ void R_AddSingleModel( viewEntity_t* vEntity )
 	//---------------------------
 	vEntity->modelDepthHack = renderEntity->modelDepthHack;
 	vEntity->weaponDepthHack = renderEntity->weaponDepthHack;
+#ifdef RBDOOM_WEAPON_FOCUS
+	vEntity->weaponDefocus = renderEntity->weaponDefocus;
+#endif
 	vEntity->skipMotionBlur = renderEntity->skipMotionBlur;
 
 	memcpy( vEntity->modelMatrix, entityDef->modelMatrix, sizeof( vEntity->modelMatrix ) );

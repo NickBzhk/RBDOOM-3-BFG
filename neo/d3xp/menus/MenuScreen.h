@@ -1029,6 +1029,9 @@ public:
 			GAME_FIELD_RELAX_WEAPON,
 			GAME_FIELD_LOWER_TIME,
 #endif
+#ifdef RBDOOM_KEEP_BODIES
+			GAME_FIELD_KEEP_BODIES,
+#endif
 			MAX_GAME_FIELDS
 		};
 
@@ -1394,6 +1397,9 @@ public:
 #ifdef RBDOOM_HEADPHONE_AUDIO
 			SYSTEM_FIELD_HRTF,
 #endif
+#ifdef RBDOOM_WEAPON_FOCUS
+			SYSTEM_FIELD_WEAPON_FOCUS,
+#endif
 			MAX_SYSTEM_FIELDS
 		};
 
@@ -1425,6 +1431,9 @@ public:
 		float originalVolume;
 #ifdef RBDOOM_HEADPHONE_AUDIO
 		bool originalHRTF;
+#endif
+#ifdef RBDOOM_WEAPON_FOCUS
+		bool originalWeaponFocus;
 #endif
 		// RB begin
 		//int originalShadowMapping; // TODO use for quality of shadowmaps?

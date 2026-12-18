@@ -485,7 +485,15 @@ void main( PS_IN fragment, out PS_OUT result )
 #endif
 
 #if USE_CHROMATIC_ABERRATION
-	ChromaticAberrationPass( color, fragment );
+	const float focusMarker = t_BaseColor.Load( int3( int2( fragment.position.xy ), 0 ) ).a;
+	if( abs( focusMarker - 64.0 / 255.0 ) < 0.001 )
+	{
+		color.a = 1.0;
+	}
+	else
+	{
+		ChromaticAberrationPass( color, fragment );
+	}
 #endif
 
 #if USE_TECHNICOLOR

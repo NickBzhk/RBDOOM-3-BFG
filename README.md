@@ -8,12 +8,15 @@ Our main focus is **optimizing DOOM 3 BFG Edition for macOS, especially Apple Si
 
 ## What this fork adds
 
-- **Native Apple Silicon build.** Setup includes our arm64 executable and matching shaders. It uses Vulkan through MoltenVK and shares libraries and resources with Mac Source Ports. You can switch back to the original engine in Setup.
-- **Faster HD texture loading.** The fork [prepares textures](modules/texture-progress/README.md) faster on first use and [finds cached files](modules/fast-lookup/README.md) with fewer disk operations on later launches.
-- **[Faster save reloads](modules/fast-reload/README.md).** When you load a single-player save on the same map, the fork reuses textures already in memory.
-- **Guided installation.** Setup finds game files in Steam libraries, helps you download missing files through Steam, or lets you choose a local copy.
-- **Optional HD textures.** Use an existing D3HDP BFG Lite pack or import a ZIP from the author.
-- **Optional Steam integration.** Unlock Steam achievements as you play with **RBDOOM Fork**. Both engines support playtime tracking, in-game status and the Steam Overlay.
+- **Native Apple Silicon support.** Run the game on your Mac with a guided setup and optional HD textures.
+- **Faster loading.** Spend less time preparing HD textures and get back into the action faster when reloading a save on the same map.
+- **More immersive exploration.** Walk slowly, crouch quietly and hear where sounds come from through headphones. Bring up the HUD when you need it.
+- **More natural weapon handling.** Hold to aim, relax your weapon while walking and watch it pull back near walls. Focus shifts to the weapon as you reload.
+- **Campaign balance.** Recruit keeps the original supplies. Higher difficulties make ammunition and armor scarcer. The pistol feels quicker at every difficulty.
+- **Persistent bodies.** Turn on Keep Bodies to leave more of the aftermath of a fight in the room. Closing doors clear bodies that block them.
+- **Optional Steam integration.** Unlock achievements as you play with **RBDOOM Fork**. Both engines support playtime tracking, in-game status and the Steam Overlay.
+
+See [features and controls](docs/features.md) for settings and key bindings.
 
 ## macOS quick start
 

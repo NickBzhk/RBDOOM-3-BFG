@@ -53,7 +53,7 @@ void idMenuScreen_Shell_GameOptions::Initialize( idMenuHandler* data )
 
 	SetSpritePath( "menuGameOptions" );
 
-#if defined(RBDOOM_IMMERSIVE_HUD) || defined(RBDOOM_IMMERSIVE_MOVEMENT)
+#if defined(RBDOOM_IMMERSIVE_HUD) || defined(RBDOOM_IMMERSIVE_MOVEMENT) || defined(RBDOOM_KEEP_BODIES)
 	// The retail SWF exposes eight rows. Scroll to keep every setting reachable.
 	options = new( TAG_SWF ) idMenuWidget_SystemOptionsList();
 #else
@@ -164,6 +164,15 @@ void idMenuScreen_Shell_GameOptions::Initialize( idMenuHandler* data )
 	}
 #endif
 
+#ifdef RBDOOM_KEEP_BODIES
+	control = new( TAG_SWF ) idMenuWidget_ControlButton();
+	control->SetOptionType( OPTION_SLIDER_TOGGLE );
+	control->SetLabel( "Keep Bodies" );
+	control->SetDataSource( &systemData, idMenuDataSource_GameSettings::GAME_FIELD_KEEP_BODIES );
+	control->SetupEvents( DEFAULT_REPEAT_TIME, options->GetChildren().Num() );
+	control->AddEventAction( WIDGET_EVENT_PRESS ).Set( WIDGET_ACTION_PRESS_FOCUSED, options->GetChildren().Num() );
+	options->AddChild( control );
+#endif
 	options->AddEventAction( WIDGET_EVENT_SCROLL_DOWN ).Set( new( TAG_SWF ) idWidgetActionHandler( options, WIDGET_ACTION_EVENT_SCROLL_DOWN_START_REPEATER, WIDGET_EVENT_SCROLL_DOWN ) );
 	options->AddEventAction( WIDGET_EVENT_SCROLL_UP ).Set( new( TAG_SWF ) idWidgetActionHandler( options, WIDGET_ACTION_EVENT_SCROLL_UP_START_REPEATER, WIDGET_EVENT_SCROLL_UP ) );
 	options->AddEventAction( WIDGET_EVENT_SCROLL_DOWN_RELEASE ).Set( new( TAG_SWF ) idWidgetActionHandler( options, WIDGET_ACTION_EVENT_STOP_REPEATER, WIDGET_EVENT_SCROLL_DOWN_RELEASE ) );
@@ -332,6 +341,9 @@ extern idCVar aa_targetAimAssistEnable;
 extern idCVar in_alwaysRun;
 extern idCVar g_checkpoints;
 extern idCVar ng_classicFlashlight;
+#ifdef RBDOOM_KEEP_BODIES
+extern idCVar g_keepBodies;
+#endif
 extern idCVar g_muzzleFlash;
 #ifdef RBDOOM_IMMERSIVE_MOVEMENT
 extern idCVar g_slowWalk;
@@ -368,6 +380,9 @@ void idMenuScreen_Shell_GameOptions::idMenuDataSource_GameSettings::LoadData()
 	fields[ GAME_FIELD_AIM_ASSIST ].SetBool( aa_targetAimAssistEnable.GetBool() );
 	fields[ GAME_FIELD_ALWAYS_SPRINT ].SetBool( in_alwaysRun.GetBool() );
 	fields[ GAME_FIELD_CLASSIC_FLASHLIGHT ].SetBool( ng_classicFlashlight.GetBool() );
+#ifdef RBDOOM_KEEP_BODIES
+	fields[ GAME_FIELD_KEEP_BODIES ].SetBool( g_keepBodies.GetBool() );
+#endif
 	fields[ GAME_FIELD_MUZZLE_FLASHES ].SetBool( g_muzzleFlash.GetBool() );
 #ifdef RBDOOM_IMMERSIVE_MOVEMENT
 	fields[ GAME_FIELD_SLOW_WALK ].SetBool( g_slowWalk.GetBool() );
@@ -398,6 +413,9 @@ void idMenuScreen_Shell_GameOptions::idMenuDataSource_GameSettings::CommitData()
 	aa_targetAimAssistEnable.SetBool( fields[ GAME_FIELD_AIM_ASSIST ].ToBool() );
 	in_alwaysRun.SetBool( fields[ GAME_FIELD_ALWAYS_SPRINT ].ToBool() );
 	ng_classicFlashlight.SetBool( fields[ GAME_FIELD_CLASSIC_FLASHLIGHT ].ToBool() );
+#ifdef RBDOOM_KEEP_BODIES
+	g_keepBodies.SetBool( fields[ GAME_FIELD_KEEP_BODIES ].ToBool() );
+#endif
 	g_muzzleFlash.SetBool( fields[ GAME_FIELD_MUZZLE_FLASHES ].ToBool() );
 #ifdef RBDOOM_IMMERSIVE_MOVEMENT
 	g_slowWalk.SetBool( fields[ GAME_FIELD_SLOW_WALK ].ToBool() );
@@ -495,6 +513,9 @@ bool idMenuScreen_Shell_GameOptions::idMenuDataSource_GameSettings::IsDataChange
 	{
 		if( fields[i].ToBool() != originalFields[i].ToBool() ) return true;
 	}
+#endif
+#ifdef RBDOOM_KEEP_BODIES
+	if( fields[ GAME_FIELD_KEEP_BODIES ].ToBool() != originalFields[ GAME_FIELD_KEEP_BODIES ].ToBool() ) return true;
 #endif
 	if( fields[ GAME_FIELD_MUZZLE_FLASHES ].ToBool() != originalFields[ GAME_FIELD_MUZZLE_FLASHES ].ToBool() )
 	{
