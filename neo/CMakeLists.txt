@@ -19,6 +19,11 @@ endif()
 option(STANDALONE
 		"Skip DOOM-3-BFG base/ folder and use content/ instead" OFF)
 
+option(RBDOOM_BATCH_TEXTURE_PROGRESS "Batch texture compression progress checks" OFF)
+if(RBDOOM_BATCH_TEXTURE_PROGRESS)
+    set_property(SOURCE framework/Common_load.cpp APPEND PROPERTY COMPILE_DEFINITIONS RBDOOM_BATCH_TEXTURE_PROGRESS)
+endif()
+
 option(RBDOOM_FAST_LOOKUP "Reduce filesystem work when locating loose assets on POSIX" OFF)
 if(RBDOOM_FAST_LOOKUP AND UNIX)
     set_property(SOURCE framework/FileSystem.cpp APPEND PROPERTY COMPILE_DEFINITIONS RBDOOM_FAST_LOOKUP)

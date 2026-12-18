@@ -32,6 +32,9 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "Common_local.h"
+#ifdef RBDOOM_BATCH_TEXTURE_PROGRESS
+#include "../../modules/texture-progress/progress.h"
+#endif
 #ifdef RBDOOM_FAST_RELOAD
 #include "../../modules/fast-reload/retention.h"
 #endif
@@ -946,6 +949,12 @@ void idCommonLocal::LoadPacifierBinarizeProgressIncrement( int step )
 
 	if( loadPacifierBinarizeProgressTotal > 0 )
 	{
+#ifdef RBDOOM_BATCH_TEXTURE_PROGRESS
+		if( !ShouldReportTextureProgress( loadPacifierBinarizeProgressCurrent, step, loadPacifierBinarizeProgressTotal ) )
+		{
+			return;
+		}
+#endif
 		LoadPacifierBinarizeProgress( ( float )loadPacifierBinarizeProgressCurrent / loadPacifierBinarizeProgressTotal );
 	}
 }
